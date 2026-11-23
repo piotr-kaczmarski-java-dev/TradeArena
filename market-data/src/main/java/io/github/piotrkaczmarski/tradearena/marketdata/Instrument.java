@@ -1,6 +1,6 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
-public record Instrument(String symbol, double startingPrice, double sigmaPerSqrtHour, double driftPerHour) {
+public record Instrument(String symbol, double startingPrice, double sigmaPerSqrtHour, double driftPerHour, boolean halted) {
     public Instrument {
         if (symbol == null || symbol.isBlank()) {
             throw new IllegalArgumentException("symbol must not be null or blank");
@@ -17,5 +17,13 @@ public record Instrument(String symbol, double startingPrice, double sigmaPerSqr
         if (!Double.isFinite(driftPerHour)) {
             throw new IllegalArgumentException("driftPerHour must be finite");
         }
+    }
+
+    public Instrument(String symbol, double startingPrice, double sigmaPerSqrtHour, double driftPerHour) {
+        this(symbol, startingPrice, sigmaPerSqrtHour, driftPerHour, false);
+    }
+
+    public boolean isHalted() {
+        return halted;
     }
 }

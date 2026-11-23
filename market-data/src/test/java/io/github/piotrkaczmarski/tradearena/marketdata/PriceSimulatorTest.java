@@ -40,11 +40,11 @@ class PriceSimulatorTest {
 
     @ParameterizedTest(name = "z = {0}")
     @ValueSource(doubles = { Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY })
-    void rejectsInvalidShock(double shock) {
+    void rejectsInvalidNormalDraw(double normalDraw) {
         assertThatThrownBy(
-                () -> ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, shock, DRIFT_CANCELLING_ITO_CORRECTION))
+                () -> ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, normalDraw, DRIFT_CANCELLING_ITO_CORRECTION))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("shock");
+                .hasMessageContaining("normalDraw");
     }
 
     @ParameterizedTest(name = "dt = {0} s")
@@ -85,28 +85,28 @@ class PriceSimulatorTest {
     // --- behaviour with realistic sigma and a 1 s tick ---
 
     @Test
-    void staysPositiveWhenShockIsVeryNegative() {
+    void staysPositiveWhenNormalDrawIsVeryNegative() {
         double newPrice = ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, -50.0d, DRIFT_CANCELLING_ITO_CORRECTION);
 
         assertThat(newPrice).isGreaterThan(0.0d);
     }
 
     @Test
-    void returnsSamePriceWhenShockIsZero() {
+    void returnsSamePriceWhenNormalDrawIsZero() {
         double newPrice = ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, 0.0d, DRIFT_CANCELLING_ITO_CORRECTION);
 
         assertThat(newPrice).isEqualTo(PRICE); // exp(0) is exactly 1.0, so exact comparison is safe
     }
 
     @Test
-    void risesWhenShockIsPositive() {
+    void risesWhenNormalDrawIsPositive() {
         double newPrice = ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, 1.0d, DRIFT_CANCELLING_ITO_CORRECTION);
 
         assertThat(newPrice).isGreaterThan(PRICE);
     }
 
     @Test
-    void fallsWhenShockIsNegative() {
+    void fallsWhenNormalDrawIsNegative() {
         double newPrice = ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, -1.0d, DRIFT_CANCELLING_ITO_CORRECTION);
 
         assertThat(newPrice).isLessThan(PRICE);
@@ -161,8 +161,8 @@ class PriceSimulatorTest {
         assertThat(next).isCloseTo(PRICE * 1d / 2d, within(1e-9d));
     }
 
-    private double logStep(Duration dt, double shock) {
-        return Math.log(ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, dt, shock, DRIFT_CANCELLING_ITO_CORRECTION) / PRICE);
+    private double logStep(Duration dt, double normalDraw) {
+        return Math.log(ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, dt, normalDraw, DRIFT_CANCELLING_ITO_CORRECTION) / PRICE);
     }
 
 }
