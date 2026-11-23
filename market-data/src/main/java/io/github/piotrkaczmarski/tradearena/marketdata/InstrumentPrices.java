@@ -1,7 +1,9 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
+import javax.swing.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.SQLOutput;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,12 +28,14 @@ public class InstrumentPrices {
     private final TreeMap<String, Double> prices;
     private final TreeMap<String, Instrument> instruments;
     private final Duration dt;
+    private final double haltThreshold;
 
     public InstrumentPrices(
             Set<Instrument> instruments,
             Clock clock,
             RandomGenerator randomGenerator,
-            Duration dt) {
+            Duration dt,
+            double haltThreshold) {
 
         Objects.requireNonNull(instruments, "instruments must not be null");
         if (instruments.isEmpty()) {
@@ -49,6 +53,9 @@ public class InstrumentPrices {
         if (instruments.stream().map(Instrument::symbol).distinct().count() != instruments.size()) {
             throw new IllegalArgumentException("instruments must not contain duplicates");
         }
+        if (haltThreshold <= 0.0d) {
+            throw new IllegalArgumentException("haltThreshold must positive");
+        }
 
         this.instruments = new TreeMap<>(
                 instruments.stream()
@@ -61,6 +68,7 @@ public class InstrumentPrices {
                         .collect(
                                 Collectors.toMap(Instrument::symbol, Instrument::startingPrice)));
         this.dt = dt;
+        this.haltThreshold = haltThreshold;
     }
 
     public List<PriceTick> tick() {
@@ -68,13 +76,31 @@ public class InstrumentPrices {
             double currentPrice = prices.get(ticker);
 
             Instrument instrument = instruments.get(ticker);
+
+            if (instrument.halted()) {
+                // We leave the price as is
+                continue;
+            }
+
             double newPrice = STEP.nextPrice(
                     currentPrice,
                     instrument.sigmaPerSqrtHour(),
                     dt,
                     randomGenerator.nextGaussian(),
                     instrument.driftPerHour());
-            prices.put(ticker, newPrice);
+
+            if (newPrice <= haltThreshold) {
+                System.out.println("Halting instrument: " + ticker + " due to price: " + newPrice);
+                instrument = new Instrument(
+                        instrument.symbol(),
+                        instrument.startingPrice(),
+                        instrument.sigmaPerSqrtHour(),
+                        instrument.driftPerHour(),
+                        true);
+                instruments.put(ticker, instrument);
+            } else {
+                prices.put(ticker, newPrice);
+            }
         }
 
         Instant timestamp = clock.instant();
@@ -87,5 +113,14 @@ public class InstrumentPrices {
                                 timestamp,
                                 PriceTick.CURRENT_SCHEMA_VERSION))
                 .collect(Collectors.toList());
+    }
+
+    public Instrument getInstrument(String symbol) {
+        Objects.requireNonNull(symbol, "symbol must not be null");
+        Instrument instrument = instruments.get(symbol);
+        if (instrument == null) {
+            throw new IllegalArgumentException("unknown symbol: " + symbol);
+        }
+        return instrument;
     }
 }

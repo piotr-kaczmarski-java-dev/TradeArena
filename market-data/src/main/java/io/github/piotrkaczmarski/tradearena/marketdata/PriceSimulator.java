@@ -9,14 +9,14 @@ public class PriceSimulator {
 
     /**
      * Applies one log-normal step to {@code price}:
-     * {@code price * exp((driftPerHour - sigmaPerSqrtHour^2 / 2) * dt in hours + sigmaPerSqrtHour * sqrt(dt in hours) * shock)}.
+     * {@code price * exp((driftPerHour - sigmaPerSqrtHour^2 / 2) * dt in hours + sigmaPerSqrtHour * sqrt(dt in hours) * normalDraw)}.
      *
      * @param price            current price; must be finite and positive
      * @param sigmaPerSqrtHour volatility per square root of one hour; must be
      *                         finite and non-negative
      * @param dt               tick length; must be positive (zero is rejected as a
      *                         likely misconfiguration)
-     * @param shock            standard-normal shock; must be finite
+     * @param normalDraw       standard-normal random draw; must be finite
      * @param driftPerHour     drift per one hour; must be finite
      * @return the next price, always finite and positive
      * @throws IllegalArgumentException if any argument is out of range
@@ -29,7 +29,7 @@ public class PriceSimulator {
             double price,
             double sigmaPerSqrtHour,
             Duration dt,
-            double shock,
+            double normalDraw,
             double driftPerHour) {
 
         if (!Double.isFinite(price))
@@ -46,16 +46,16 @@ public class PriceSimulator {
         if (dt.isZero() || dt.isNegative())
             throw new IllegalArgumentException("dt must be positive");
 
-        if (!Double.isFinite(shock))
-            throw new IllegalArgumentException("shock must be a valid number");
+        if (!Double.isFinite(normalDraw))
+            throw new IllegalArgumentException("normalDraw must be a valid number");
 
         if (!Double.isFinite(driftPerHour))
             throw new IllegalArgumentException("driftPerHour must be a valid number");
 
         double dtHours = dt.toNanos() / NANOS_PER_HOUR;
 
-        // Each step moves the price by a steady trend (drift) plus a random shock.
-        // Random shocks on their own would make prices creep upward on average, because
+        // Each step moves the price by a steady trend (drift) plus a random normalDraw.
+        // Random draws on their own would make prices creep upward on average, because
         // a rise always gains more than an equally sized fall loses. The small
         // subtraction in `drift` cancels that, so drift alone decides whether prices
         // grow on average. With drift = 0, the average price stays flat, but a typical
@@ -64,12 +64,12 @@ public class PriceSimulator {
         double next = price * Math.exp(
                 ((driftPerHour - (sigmaPerSqrtHour * sigmaPerSqrtHour) / 2d) * dtHours)
                         +
-                        sigmaPerSqrtHour * Math.sqrt(dtHours) * shock);
+                        sigmaPerSqrtHour * Math.sqrt(dtHours) * normalDraw);
 
         if (!Double.isFinite(next) || next <= 0)
             throw new ArithmeticException(
                     "price step out of range: price=" + price + ", sigmaPerSqrtHour=" + sigmaPerSqrtHour + ", dt=" + dt
-                            + ", shock=" + shock + ", driftPerHour=" + driftPerHour + ", next=" + next);
+                            + ", normalDraw=" + normalDraw + ", driftPerHour=" + driftPerHour + ", next=" + next);
 
         return next;
     }
