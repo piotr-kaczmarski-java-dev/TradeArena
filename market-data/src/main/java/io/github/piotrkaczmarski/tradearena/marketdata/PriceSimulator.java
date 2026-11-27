@@ -30,7 +30,8 @@ public class PriceSimulator {
             double sigmaPerSqrtHour,
             Duration dt,
             double normalDraw,
-            double driftPerHour) {
+            double driftPerHour,
+            double randomShock) {
 
         if (!Double.isFinite(price))
             throw new IllegalArgumentException("price must be a valid number");
@@ -64,7 +65,8 @@ public class PriceSimulator {
         double next = price * Math.exp(
                 ((driftPerHour - (sigmaPerSqrtHour * sigmaPerSqrtHour) / 2d) * dtHours)
                         +
-                        sigmaPerSqrtHour * Math.sqrt(dtHours) * normalDraw);
+                        sigmaPerSqrtHour * Math.sqrt(dtHours) * normalDraw
+                        + randomShock);
 
         if (!Double.isFinite(next) || next <= 0)
             throw new ArithmeticException(

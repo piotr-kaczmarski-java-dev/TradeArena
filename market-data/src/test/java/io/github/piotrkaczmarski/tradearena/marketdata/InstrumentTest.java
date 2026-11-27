@@ -1,12 +1,24 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 public class InstrumentTest {
+
+    private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-11-16T10:00:00Z"), ZoneOffset.UTC);
+    private static final double SIGMA_PER_SQRT_HOUR = 0.1225d;
+    private static final Duration DT = Duration.ofSeconds(1);
+    private static final double HALT_THRESHOLD = 0.01d;
 
     @ParameterizedTest
     @CsvSource({
@@ -53,7 +65,8 @@ public class InstrumentTest {
             double startingPrice,
             double sigmaPerSqrtHour,
             double driftPerHour) {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new Instrument(symbol, startingPrice, sigmaPerSqrtHour, driftPerHour));
     }
 
@@ -67,4 +80,8 @@ public class InstrumentTest {
         assertThrows(IllegalArgumentException.class, () -> new Instrument(symbol, startingPrice, 0.2d, 0.1d));
     }
 
+    @Test
+    void acceptsInstrumentWithMinimumStartingPrice() {
+        assertDoesNotThrow(() -> new Instrument("GAMS", 0.01, 0.2d, 0.1d));
+    }
 }

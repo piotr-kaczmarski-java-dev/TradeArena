@@ -1,18 +1,22 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
-import javax.swing.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.SQLOutput;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import io.github.piotrkaczmarski.tradearena.marketdata.Instrument.ShockProfile;
 
 /**
  * Class responsible for storing and updating instrument prices.
@@ -21,12 +25,17 @@ import java.util.stream.Collectors;
  */
 public class InstrumentPrices {
 
-    private static final PriceSimulator STEP = new PriceSimulator();
+    private static final double NANOS_PER_HOUR = 3_600_000_000_000.0;
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(InstrumentPrices.class);
+
+    private static PriceSimulator STEP = new PriceSimulator();
     private final Clock clock;
     private final RandomGenerator randomGenerator;
 
     private final TreeMap<String, Double> prices;
     private final TreeMap<String, Instrument> instruments;
+    private final Set<String> haltedInstruments = new HashSet<>();
     private final Duration dt;
     private final double haltThreshold;
 
@@ -43,6 +52,7 @@ public class InstrumentPrices {
         }
         Objects.requireNonNull(clock, "clock must not be null");
         Objects.requireNonNull(randomGenerator, "randomGenerator must not be null");
+
         Objects.requireNonNull(dt, "dt must not be null");
         if (!dt.isPositive()) {
             throw new IllegalArgumentException("dt must be positive");
@@ -53,9 +63,16 @@ public class InstrumentPrices {
         if (instruments.stream().map(Instrument::symbol).distinct().count() != instruments.size()) {
             throw new IllegalArgumentException("instruments must not contain duplicates");
         }
+        if (!Double.isFinite(haltThreshold)) {
+            throw new IllegalArgumentException("haltThreshold must be finite");
+        }
         if (haltThreshold <= 0.0d) {
             throw new IllegalArgumentException("haltThreshold must positive");
         }
+        instruments.forEach(i -> {
+            if (i.startingPrice() <= haltThreshold)
+                throw new IllegalArgumentException("instruments.*.startingPrice must be greater than haltThreshold");
+        });
 
         this.instruments = new TreeMap<>(
                 instruments.stream()
@@ -77,9 +94,31 @@ public class InstrumentPrices {
 
             Instrument instrument = instruments.get(ticker);
 
-            if (instrument.halted()) {
+            if (isHalted(ticker)) {
                 // We leave the price as is
                 continue;
+            }
+
+            double driftPerHour = instrument.driftPerHour();
+
+            ShockProfile shockProfile = instrument.shockProfile();
+
+            double shockHappensVal = randomGenerator.nextDouble();
+            double chancePerHour = shockProfile.chancePerHour();
+
+            double dtHours = dt.toNanos() / NANOS_PER_HOUR;
+
+            double shockValue = 0d;
+            // In the condition we use 1 - shockHappensVal because we want 0 to mean "no
+            // shock"
+            // so that all the tests that do not mock nextDouble, which will get 0 for that
+            // call assume no shock.
+            if (chancePerHour * dtHours > (1 - shockHappensVal)) {
+                // Shock happened
+                shockValue = randomGenerator.nextDouble(shockProfile.minPercent(), shockProfile.maxPercent());
+                if (!randomGenerator.nextBoolean()) {
+                    shockValue *= -1d;
+                }
             }
 
             double newPrice = STEP.nextPrice(
@@ -87,17 +126,12 @@ public class InstrumentPrices {
                     instrument.sigmaPerSqrtHour(),
                     dt,
                     randomGenerator.nextGaussian(),
-                    instrument.driftPerHour());
+                    driftPerHour,
+                    shockValue);
 
             if (newPrice <= haltThreshold) {
-                System.out.println("Halting instrument: " + ticker + " due to price: " + newPrice);
-                instrument = new Instrument(
-                        instrument.symbol(),
-                        instrument.startingPrice(),
-                        instrument.sigmaPerSqrtHour(),
-                        instrument.driftPerHour(),
-                        true);
-                instruments.put(ticker, instrument);
+                LOGGER.info("Halted {} at price {}", ticker, newPrice);
+                haltedInstruments.add(ticker);
             } else {
                 prices.put(ticker, newPrice);
             }
@@ -122,5 +156,9 @@ public class InstrumentPrices {
             throw new IllegalArgumentException("unknown symbol: " + symbol);
         }
         return instrument;
+    }
+
+    public boolean isHalted(String symbol) {
+        return haltedInstruments.contains(symbol);
     }
 }
