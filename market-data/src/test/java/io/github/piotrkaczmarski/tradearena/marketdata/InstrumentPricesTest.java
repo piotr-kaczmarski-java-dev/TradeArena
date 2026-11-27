@@ -1,6 +1,7 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -25,6 +26,7 @@ import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.piotrkaczmarski.tradearena.marketdata.Instrument.ShockProfile;
@@ -35,6 +37,7 @@ class InstrumentPricesTest {
     private static final double SIGMA_PER_SQRT_HOUR = 0.1225d;
     private static final Duration DT = Duration.ofSeconds(1);
     private static final double HALT_THRESHOLD = 0.01d;
+    private static final PriceSimulator PRICE_SIMULATOR = new PriceSimulator();
 
     private static final Set<Instrument> INSTRUMENTS = Set.of(
             new Instrument("GAMS", 100.0d, SIGMA_PER_SQRT_HOUR, 0.0d),
@@ -171,7 +174,8 @@ class InstrumentPricesTest {
                         null,
                         new SplittableRandom(42L),
                         DT,
-                        HALT_THRESHOLD));
+                        HALT_THRESHOLD,
+                        PRICE_SIMULATOR));
         assertMessageContains(e, "clock");
     }
 
@@ -184,7 +188,8 @@ class InstrumentPricesTest {
                         FIXED_CLOCK,
                         null,
                         DT,
-                        HALT_THRESHOLD));
+                        HALT_THRESHOLD,
+                        PRICE_SIMULATOR));
         assertMessageContains(e, "randomGenerator");
     }
 
@@ -198,7 +203,8 @@ class InstrumentPricesTest {
                         FIXED_CLOCK,
                         new SplittableRandom(42L),
                         Duration.ofSeconds(seconds),
-                        HALT_THRESHOLD));
+                        HALT_THRESHOLD,
+                        PRICE_SIMULATOR));
         assertMessageContains(e, "dt");
     }
 
@@ -211,7 +217,8 @@ class InstrumentPricesTest {
                         FIXED_CLOCK,
                         new SplittableRandom(42L),
                         null,
-                        HALT_THRESHOLD));
+                        HALT_THRESHOLD,
+                        PRICE_SIMULATOR));
         assertMessageContains(e, "dt");
     }
 
@@ -230,7 +237,8 @@ class InstrumentPricesTest {
                         FIXED_CLOCK,
                         new SplittableRandom(42L),
                         DT,
-                        haltThreshold));
+                        haltThreshold,
+                        PRICE_SIMULATOR));
         assertMessageContains(e, "haltThreshold");
     }
 
@@ -269,7 +277,8 @@ class InstrumentPricesTest {
                 FIXED_CLOCK,
                 new SplittableRandom(7),
                 DT,
-                haltThreshold);
+                haltThreshold,
+                PRICE_SIMULATOR);
 
         List<PriceTick> ticksList = null;
         boolean halted = false;
@@ -311,7 +320,8 @@ class InstrumentPricesTest {
                 FIXED_CLOCK,
                 rng,
                 DT,
-                haltThreshold);
+                haltThreshold,
+                PRICE_SIMULATOR);
 
         List<PriceTick> ticksList = prices.tick();
 
@@ -337,7 +347,8 @@ class InstrumentPricesTest {
                 FIXED_CLOCK,
                 rng,
                 DT,
-                haltThreshold);
+                haltThreshold,
+                PRICE_SIMULATOR);
 
         List<PriceTick> ticksList = prices.tick();
 
@@ -359,7 +370,8 @@ class InstrumentPricesTest {
                         FIXED_CLOCK,
                         new SplittableRandom(7),
                         DT,
-                        haltThreshold));
+                        haltThreshold,
+                        PRICE_SIMULATOR));
         assertMessageContains(e, "haltThreshold");
     }
 
@@ -375,7 +387,8 @@ class InstrumentPricesTest {
                         FIXED_CLOCK,
                         new SplittableRandom(7),
                         DT,
-                        haltThreshold));
+                        haltThreshold,
+                        PRICE_SIMULATOR));
         assertMessageContains(e, "haltThreshold");
     }
 
@@ -400,7 +413,7 @@ class InstrumentPricesTest {
 
         when(rng.nextDouble()).thenReturn(0.9999d);
         when(rng.nextBoolean()).thenReturn(false); // negative shock
-        when(rng.nextDouble(shockProfile.minPercent(), shockProfile.maxPercent()))
+        when(rng.nextDouble(shockProfile.minLogReturnMagnitude(), shockProfile.maxLogReturnMagnitude()))
                 .thenReturn(0.2d);
 
         InstrumentPrices prices = new InstrumentPrices(
@@ -408,12 +421,61 @@ class InstrumentPricesTest {
                 FIXED_CLOCK,
                 rng,
                 DT,
-                HALT_THRESHOLD);
+                HALT_THRESHOLD,
+                PRICE_SIMULATOR);
 
         List<PriceTick> lastTick = prices.tick();
         PriceTick tick = lastTick.getLast();
 
         assertEquals(new BigDecimal("81.87"), tick.price());
+    }
+
+    @ParameterizedTest(name = "rate = {0}/h, dt = {1} ms")
+    @CsvSource({
+            "3600, 1000",
+            "7200, 500",
+            "1,    3600000" })
+    void acceptsShockRateWhoseChancePerTickIsExactlyOne(double ratePerHour, long dtMillis) {
+        Instrument instrument = new Instrument(
+                "GAMS",
+                100.0d,
+                0.0d,
+                0.0d,
+                new ShockProfile(ratePerHour, 0.1d, 0.25d));
+
+        assertDoesNotThrow(
+                () -> new InstrumentPrices(
+                        Set.of(instrument),
+                        FIXED_CLOCK,
+                        new SplittableRandom(7L),
+                        Duration.ofMillis(dtMillis),
+                        HALT_THRESHOLD,
+                        PRICE_SIMULATOR));
+    }
+
+    @ParameterizedTest(name = "rate = {0}/h, dt = {1} ms")
+    @CsvSource({
+            "3601,  1000",
+            "7201,  500",
+            "1.001, 3600000" })
+    void rejectsShockRateWhoseChancePerTickExceedsOne(double ratePerHour, long dtMillis) {
+        Instrument instrument = new Instrument(
+                "GAMS",
+                100.0d,
+                0.0d,
+                0.0d,
+                new ShockProfile(ratePerHour, 0.1d, 0.25d));
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> new InstrumentPrices(
+                        Set.of(instrument),
+                        FIXED_CLOCK,
+                        new SplittableRandom(7L),
+                        Duration.ofMillis(dtMillis),
+                        HALT_THRESHOLD,
+                        PRICE_SIMULATOR));
+        assertMessageContains(e, "ratePerHour");
     }
 
     // --- helpers ---
@@ -424,7 +486,8 @@ class InstrumentPricesTest {
                 FIXED_CLOCK,
                 new SplittableRandom(seed),
                 DT,
-                HALT_THRESHOLD);
+                HALT_THRESHOLD,
+                PRICE_SIMULATOR);
     }
 
     private static List<List<PriceTick>> tickTimes(InstrumentPrices prices, int times) {

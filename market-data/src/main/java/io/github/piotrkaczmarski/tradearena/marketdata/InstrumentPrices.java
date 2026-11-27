@@ -29,14 +29,14 @@ public class InstrumentPrices {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(InstrumentPrices.class);
 
-    private static PriceSimulator STEP = new PriceSimulator();
+    private final PriceSimulator priceSimulator;
     private final Clock clock;
     private final RandomGenerator randomGenerator;
 
     private final TreeMap<String, Double> prices;
     private final TreeMap<String, Instrument> instruments;
     private final Set<String> haltedInstruments = new HashSet<>();
-    private final Duration dt;
+    private final double dtHours;
     private final double haltThreshold;
 
     public InstrumentPrices(
@@ -44,7 +44,8 @@ public class InstrumentPrices {
             Clock clock,
             RandomGenerator randomGenerator,
             Duration dt,
-            double haltThreshold) {
+            double haltThreshold,
+            PriceSimulator priceSimulator) {
 
         Objects.requireNonNull(instruments, "instruments must not be null");
         if (instruments.isEmpty()) {
@@ -74,6 +75,18 @@ public class InstrumentPrices {
                 throw new IllegalArgumentException("instruments.*.startingPrice must be greater than haltThreshold");
         });
 
+        dtHours = dt.toNanos() / NANOS_PER_HOUR;
+
+        instruments.forEach(i -> {
+            if (i.shockProfile().ratePerHour() * dtHours > 1d)
+                throw new IllegalArgumentException(
+                        "instruments.*.shockProfile.ratePerHour (" + i.shockProfile().ratePerHour() + ") * dt ("
+                                + dtHours + ") must be less or equal to 1");
+        });
+
+        Objects.requireNonNull(priceSimulator, "priceSimulator must not be null");
+        this.priceSimulator = priceSimulator;
+
         this.instruments = new TreeMap<>(
                 instruments.stream()
                         .collect(Collectors.toMap(Instrument::symbol, i -> i)));
@@ -84,7 +97,6 @@ public class InstrumentPrices {
                 instruments.stream()
                         .collect(
                                 Collectors.toMap(Instrument::symbol, Instrument::startingPrice)));
-        this.dt = dt;
         this.haltThreshold = haltThreshold;
     }
 
@@ -104,27 +116,26 @@ public class InstrumentPrices {
             ShockProfile shockProfile = instrument.shockProfile();
 
             double shockHappensVal = randomGenerator.nextDouble();
-            double chancePerHour = shockProfile.chancePerHour();
-
-            double dtHours = dt.toNanos() / NANOS_PER_HOUR;
+            double ratePerHour = shockProfile.ratePerHour();
 
             double shockValue = 0d;
             // In the condition we use 1 - shockHappensVal because we want 0 to mean "no
             // shock"
             // so that all the tests that do not mock nextDouble, which will get 0 for that
             // call assume no shock.
-            if (chancePerHour * dtHours > (1 - shockHappensVal)) {
+            if (ratePerHour * dtHours > (1 - shockHappensVal)) {
                 // Shock happened
-                shockValue = randomGenerator.nextDouble(shockProfile.minPercent(), shockProfile.maxPercent());
+                shockValue = randomGenerator
+                        .nextDouble(shockProfile.minLogReturnMagnitude(), shockProfile.maxLogReturnMagnitude());
                 if (!randomGenerator.nextBoolean()) {
                     shockValue *= -1d;
                 }
             }
 
-            double newPrice = STEP.nextPrice(
+            double newPrice = priceSimulator.nextPrice(
                     currentPrice,
                     instrument.sigmaPerSqrtHour(),
-                    dt,
+                    dtHours,
                     randomGenerator.nextGaussian(),
                     driftPerHour,
                     shockValue);

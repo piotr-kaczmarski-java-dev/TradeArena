@@ -15,7 +15,7 @@ public record Instrument(
         if (symbol == null || symbol.isBlank()) {
             throw new IllegalArgumentException("symbol must not be null or blank");
         }
-        if (Double.isNaN(startingPrice) || Double.isInfinite(startingPrice)) {
+        if (!Double.isFinite(startingPrice)) {
             throw new IllegalArgumentException("startingPrice must be a valid number");
         }
         if (startingPrice < 0.01d) {
@@ -38,19 +38,27 @@ public record Instrument(
         this(symbol, startingPrice, sigmaPerSqrtHour, driftPerHour, NONE);
     }
 
-    public static record ShockProfile(double chancePerHour, double minPercent, double maxPercent) {
+    public static record ShockProfile(double ratePerHour, double minLogReturnMagnitude,
+            double maxLogReturnMagnitude) {
         public ShockProfile {
-            if (Double.isNaN(chancePerHour) || Double.isInfinite(chancePerHour) || chancePerHour < 0) {
-                throw new IllegalArgumentException("chancePerHour must be a number between 0 and 1");
+            if (!Double.isFinite(ratePerHour) || ratePerHour < 0) {
+                throw new IllegalArgumentException("ratePerHour must be non-negative");
             }
-            if (Double.isNaN(minPercent) || Double.isInfinite(minPercent)) {
-                throw new IllegalArgumentException("minPercent must be a valid number");
+            if (!Double.isFinite(minLogReturnMagnitude)) {
+                throw new IllegalArgumentException("minLogReturnMagnitude must be a valid number");
             }
-            if (Double.isNaN(maxPercent) || Double.isInfinite(maxPercent)) {
-                throw new IllegalArgumentException("maxPercent must be a valid number");
+            if (!Double.isFinite(maxLogReturnMagnitude)) {
+                throw new IllegalArgumentException("maxLogReturnMagnitude must be a valid number");
             }
-            if (minPercent > maxPercent) {
-                throw new IllegalArgumentException("minPercent must be less than or equal to maxPercent");
+            if (minLogReturnMagnitude < 0d) {
+                throw new IllegalArgumentException("minLogReturnMagnitude must be non-negative");
+            }
+            if (maxLogReturnMagnitude < 0d) {
+                throw new IllegalArgumentException("maxLogReturnMagnitude must be non-negative");
+            }
+            if (minLogReturnMagnitude > maxLogReturnMagnitude) {
+                throw new IllegalArgumentException(
+                        "minLogReturnMagnitude must be less than or equal to maxLogReturnMagnitude");
             }
         }
     }

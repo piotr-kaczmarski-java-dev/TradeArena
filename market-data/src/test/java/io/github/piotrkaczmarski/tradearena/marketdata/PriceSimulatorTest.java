@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
-import java.time.Duration;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -15,7 +13,8 @@ class PriceSimulatorTest {
     private static final double PRICE = 100.0d;
     private static final double SIGMA_PER_SQRT_HOUR = 0.1225d;
     private static final double DRIFT_CANCELLING_ITO_CORRECTION = (SIGMA_PER_SQRT_HOUR * SIGMA_PER_SQRT_HOUR) / 2d;
-    private static final Duration ONE_SECOND = Duration.ofSeconds(1);
+    private static final double SECONDS_PER_HOUR = 3_600d;
+    private static final double ONE_SECOND = 1d / SECONDS_PER_HOUR; // in hours
 
     private final PriceSimulator ps = new PriceSimulator();
 
@@ -53,27 +52,19 @@ class PriceSimulatorTest {
                 .hasMessageContaining("normalDraw");
     }
 
-    @ParameterizedTest(name = "dt = {0} s")
-    @ValueSource(longs = { 0L, -1L })
-    void rejectsNonPositiveDt(long seconds) {
+    @ParameterizedTest(name = "dtHours = {0}")
+    @ValueSource(doubles = { 0.0d, -1.0d, Double.NaN, Double.POSITIVE_INFINITY })
+    void rejectsInvalidDtHours(double dtHours) {
         assertThatThrownBy(
                 () -> ps.nextPrice(
                         PRICE,
                         SIGMA_PER_SQRT_HOUR,
-                        Duration.ofSeconds(seconds),
+                        dtHours,
                         0.5d,
                         DRIFT_CANCELLING_ITO_CORRECTION,
                         0.0d))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("dt");
-    }
-
-    @Test
-    void rejectsNullDt() {
-        assertThatThrownBy(
-                () -> ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, null, 0.5d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("dt");
+                .hasMessageContaining("dtHours");
     }
 
     // --- result range (valid inputs whose product overflows or underflows) ---
@@ -132,19 +123,19 @@ class PriceSimulatorTest {
     }
 
     @Test
-    void quadruplingDtDoublesLogStep() {
-        double oneSecond = logStep(Duration.ofSeconds(1), 1.0d);
-        double fourSeconds = logStep(Duration.ofSeconds(4), 1.0d);
+    void quadruplingDtHoursDoublesLogStep() {
+        double oneSecond = logStep(ONE_SECOND, 1.0d);
+        double fourSeconds = logStep(4 * ONE_SECOND, 1.0d);
 
         assertThat(fourSeconds / oneSecond).isCloseTo(2.0d, within(1e-9d)); // sqrt(4) = 2, not 4
     }
 
     @Test
-    void subMillisecondDtStillMovesPrice() {
+    void subMillisecondDtHoursStillMovesPrice() {
         double newPrice = ps.nextPrice(
                 PRICE,
                 SIGMA_PER_SQRT_HOUR,
-                Duration.ofNanos(500_000),
+                0.0005d / SECONDS_PER_HOUR, // 0.5 ms
                 1.0d,
                 DRIFT_CANCELLING_ITO_CORRECTION,
                 0.0d);
@@ -156,9 +147,9 @@ class PriceSimulatorTest {
     void driftAloneGrowsPriceAtRateMu() {
         double sigma = 0.0d;
         double driftPerHour = Math.log(2d);
-        Duration dt = Duration.ofHours(1);
+        double dtHours = 1.0d;
 
-        double next = ps.nextPrice(PRICE, sigma, dt, 1.0d, driftPerHour, 0.0d);
+        double next = ps.nextPrice(PRICE, sigma, dtHours, 1.0d, driftPerHour, 0.0d);
 
         assertThat(next).isCloseTo(PRICE * 2, within(1e-9d));
     }
@@ -167,17 +158,23 @@ class PriceSimulatorTest {
     void negativeDriftAloneShrinksPriceAtRateMu() {
         double sigma = 0.0d;
         double driftPerHour = -Math.log(2d);
-        Duration dt = Duration.ofHours(1);
+        double dtHours = 1.0d;
 
-        double next = ps.nextPrice(PRICE, sigma, dt, 1.0d, driftPerHour, 0.0d);
+        double next = ps.nextPrice(PRICE, sigma, dtHours, 1.0d, driftPerHour, 0.0d);
 
         assertThat(next).isCloseTo(PRICE * 1d / 2d, within(1e-9d));
     }
 
-    private double logStep(Duration dt, double normalDraw) {
+    private double logStep(double dtHours, double normalDraw) {
         return Math
                 .log(
-                        ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, dt, normalDraw, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d)
+                        ps.nextPrice(
+                                PRICE,
+                                SIGMA_PER_SQRT_HOUR,
+                                dtHours,
+                                normalDraw,
+                                DRIFT_CANCELLING_ITO_CORRECTION,
+                                0.0d)
                                 / PRICE);
     }
 
