@@ -50,6 +50,7 @@ Rough pace: ~10-12 hours a week. **Phases 0-3 carry most of the value; start app
 - [ ] Bots: market makers and simple strategies (virtual threads)
 - [ ] Redis leaderboard (sorted sets)
 - [ ] Delisting (Piotr's idea): a halted instrument freezes positions; later an admin or scheduler either restructures it (re-lists at a new price) or declares bankruptcy (positions written off). Needs an `InstrumentHalted` event (trading cancels resting orders, portfolio releases reservations) and a well-designed `status` on ticks. No automatic re-admission.
+- [ ] Industry-wide shocks (Piotr's idea): instruments belong to an industry (e.g. BOKS -> publishing); one shock event hits every instrument in that industry in the same tick (correlated shocks), on top of today's per-instrument `ShockProfile`.
 
 **Can explain:** OAuth2/OIDC flows and JWT validation; what the gateway does; Redis sorted sets.
 
