@@ -25,7 +25,7 @@ class PriceSimulatorTest {
     @ValueSource(doubles = { Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 0.0d, -1.0d })
     void rejectsInvalidPrice(double price) {
         assertThatThrownBy(
-                () -> ps.nextPrice(price, SIGMA_PER_SQRT_HOUR, ONE_SECOND, 0.5d, DRIFT_CANCELLING_ITO_CORRECTION))
+                () -> ps.nextPrice(price, SIGMA_PER_SQRT_HOUR, ONE_SECOND, 0.5d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("price");
     }
@@ -33,7 +33,7 @@ class PriceSimulatorTest {
     @ParameterizedTest(name = "sigma = {0}")
     @ValueSource(doubles = { Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, -0.1225d })
     void rejectsInvalidSigma(double sigma) {
-        assertThatThrownBy(() -> ps.nextPrice(PRICE, sigma, ONE_SECOND, 0.5d, DRIFT_CANCELLING_ITO_CORRECTION))
+        assertThatThrownBy(() -> ps.nextPrice(PRICE, sigma, ONE_SECOND, 0.5d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("sigma");
     }
@@ -42,7 +42,13 @@ class PriceSimulatorTest {
     @ValueSource(doubles = { Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY })
     void rejectsInvalidNormalDraw(double normalDraw) {
         assertThatThrownBy(
-                () -> ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, normalDraw, DRIFT_CANCELLING_ITO_CORRECTION))
+                () -> ps.nextPrice(
+                        PRICE,
+                        SIGMA_PER_SQRT_HOUR,
+                        ONE_SECOND,
+                        normalDraw,
+                        DRIFT_CANCELLING_ITO_CORRECTION,
+                        0.0d))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("normalDraw");
     }
@@ -56,14 +62,16 @@ class PriceSimulatorTest {
                         SIGMA_PER_SQRT_HOUR,
                         Duration.ofSeconds(seconds),
                         0.5d,
-                        DRIFT_CANCELLING_ITO_CORRECTION))
+                        DRIFT_CANCELLING_ITO_CORRECTION,
+                        0.0d))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("dt");
     }
 
     @Test
     void rejectsNullDt() {
-        assertThatThrownBy(() -> ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, null, 0.5d, DRIFT_CANCELLING_ITO_CORRECTION))
+        assertThatThrownBy(
+                () -> ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, null, 0.5d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("dt");
     }
@@ -72,13 +80,13 @@ class PriceSimulatorTest {
 
     @Test
     void throwsWhenStepOverflowsToInfinity() {
-        assertThatThrownBy(() -> ps.nextPrice(PRICE, 1e6d, ONE_SECOND, 10.0d, DRIFT_CANCELLING_ITO_CORRECTION))
+        assertThatThrownBy(() -> ps.nextPrice(PRICE, 1e6d, ONE_SECOND, 10.0d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d))
                 .isInstanceOf(ArithmeticException.class);
     }
 
     @Test
     void throwsWhenStepUnderflowsToZero() {
-        assertThatThrownBy(() -> ps.nextPrice(PRICE, 1e6d, ONE_SECOND, -10.0d, DRIFT_CANCELLING_ITO_CORRECTION))
+        assertThatThrownBy(() -> ps.nextPrice(PRICE, 1e6d, ONE_SECOND, -10.0d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d))
                 .isInstanceOf(ArithmeticException.class);
     }
 
@@ -86,28 +94,32 @@ class PriceSimulatorTest {
 
     @Test
     void staysPositiveWhenNormalDrawIsVeryNegative() {
-        double newPrice = ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, -50.0d, DRIFT_CANCELLING_ITO_CORRECTION);
+        double newPrice = ps
+                .nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, -50.0d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d);
 
         assertThat(newPrice).isGreaterThan(0.0d);
     }
 
     @Test
     void returnsSamePriceWhenNormalDrawIsZero() {
-        double newPrice = ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, 0.0d, DRIFT_CANCELLING_ITO_CORRECTION);
+        double newPrice = ps
+                .nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, 0.0d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d);
 
         assertThat(newPrice).isEqualTo(PRICE); // exp(0) is exactly 1.0, so exact comparison is safe
     }
 
     @Test
     void risesWhenNormalDrawIsPositive() {
-        double newPrice = ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, 1.0d, DRIFT_CANCELLING_ITO_CORRECTION);
+        double newPrice = ps
+                .nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, 1.0d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d);
 
         assertThat(newPrice).isGreaterThan(PRICE);
     }
 
     @Test
     void fallsWhenNormalDrawIsNegative() {
-        double newPrice = ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, -1.0d, DRIFT_CANCELLING_ITO_CORRECTION);
+        double newPrice = ps
+                .nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, ONE_SECOND, -1.0d, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d);
 
         assertThat(newPrice).isLessThan(PRICE);
     }
@@ -134,7 +146,8 @@ class PriceSimulatorTest {
                 SIGMA_PER_SQRT_HOUR,
                 Duration.ofNanos(500_000),
                 1.0d,
-                DRIFT_CANCELLING_ITO_CORRECTION);
+                DRIFT_CANCELLING_ITO_CORRECTION,
+                0.0d);
 
         assertThat(newPrice).isGreaterThan(PRICE);
     }
@@ -145,7 +158,7 @@ class PriceSimulatorTest {
         double driftPerHour = Math.log(2d);
         Duration dt = Duration.ofHours(1);
 
-        double next = ps.nextPrice(PRICE, sigma, dt, 1.0d, driftPerHour);
+        double next = ps.nextPrice(PRICE, sigma, dt, 1.0d, driftPerHour, 0.0d);
 
         assertThat(next).isCloseTo(PRICE * 2, within(1e-9d));
     }
@@ -156,13 +169,16 @@ class PriceSimulatorTest {
         double driftPerHour = -Math.log(2d);
         Duration dt = Duration.ofHours(1);
 
-        double next = ps.nextPrice(PRICE, sigma, dt, 1.0d, driftPerHour);
+        double next = ps.nextPrice(PRICE, sigma, dt, 1.0d, driftPerHour, 0.0d);
 
         assertThat(next).isCloseTo(PRICE * 1d / 2d, within(1e-9d));
     }
 
     private double logStep(Duration dt, double normalDraw) {
-        return Math.log(ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, dt, normalDraw, DRIFT_CANCELLING_ITO_CORRECTION) / PRICE);
+        return Math
+                .log(
+                        ps.nextPrice(PRICE, SIGMA_PER_SQRT_HOUR, dt, normalDraw, DRIFT_CANCELLING_ITO_CORRECTION, 0.0d)
+                                / PRICE);
     }
 
 }

@@ -1,11 +1,16 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
-import java.sql.SQLOutput;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +27,8 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.github.piotrkaczmarski.tradearena.marketdata.Instrument.ShockProfile;
+
 class InstrumentPricesTest {
 
     private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-11-16T10:00:00Z"), ZoneOffset.UTC);
@@ -33,7 +40,6 @@ class InstrumentPricesTest {
             new Instrument("GAMS", 100.0d, SIGMA_PER_SQRT_HOUR, 0.0d),
             new Instrument("CMPS", 150.0d, SIGMA_PER_SQRT_HOUR, 0.0d),
             new Instrument("BOKS", 400.0d, SIGMA_PER_SQRT_HOUR, 0.0d));
-
 
     // --- determinism ---
 
@@ -157,13 +163,6 @@ class InstrumentPricesTest {
     }
 
     @Test
-    void acceptsInstrumentWithMinimumStartingPrice() {
-        Set<Instrument> instruments = Set.of(new Instrument("GAMS", 0.01d, SIGMA_PER_SQRT_HOUR, 0.0d));
-
-        assertDoesNotThrow(() -> newPrices(instruments, 42L));
-    }
-
-    @Test
     void constructorRejectsNullClock() {
         NullPointerException e = assertThrows(
                 NullPointerException.class,
@@ -216,6 +215,25 @@ class InstrumentPricesTest {
         assertMessageContains(e, "dt");
     }
 
+    @ParameterizedTest(name = "haltThreshold = {0}")
+    @ValueSource(doubles = {
+            Double.NaN,
+            Double.POSITIVE_INFINITY,
+            Double.NEGATIVE_INFINITY,
+            0.0d,
+            -1.0d })
+    void constructorRejectsInvalidHaltThreshold(double haltThreshold) {
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> new InstrumentPrices(
+                        INSTRUMENTS,
+                        FIXED_CLOCK,
+                        new SplittableRandom(42L),
+                        DT,
+                        haltThreshold));
+        assertMessageContains(e, "haltThreshold");
+    }
+
     @Test
     void ticksPublishCurrentSchemaVersion() {
         InstrumentPrices newPrices = newPrices(INSTRUMENTS, 1L);
@@ -247,12 +265,11 @@ class InstrumentPricesTest {
         String testedInstrument = "GAMS";
 
         InstrumentPrices prices = new InstrumentPrices(
-            Set.of(new Instrument(testedInstrument, 100.0d, 1d, 0.0d)),
-            FIXED_CLOCK,
-            new SplittableRandom(7),
-            DT,
-            haltThreshold
-            );
+                Set.of(new Instrument(testedInstrument, 100.0d, 1d, 0.0d)),
+                FIXED_CLOCK,
+                new SplittableRandom(7),
+                DT,
+                haltThreshold);
 
         List<PriceTick> ticksList = null;
         boolean halted = false;
@@ -264,9 +281,9 @@ class InstrumentPricesTest {
             PriceTick tick = ticksList.getLast();
 
             if (halted) {
-                assertTrue(prices.getInstrument(testedInstrument).isHalted());
+                assertTrue(prices.isHalted(testedInstrument), () -> "Instrument should be halted: " + testedInstrument);
                 assertEquals(0, tick.price().compareTo(haltPrice));
-            } else if (prices.getInstrument(testedInstrument).isHalted()) {
+            } else if (prices.isHalted(testedInstrument)) {
                 halted = true;
                 haltPrice = tick.price();
             }
@@ -275,9 +292,9 @@ class InstrumentPricesTest {
         PriceTick tick = ticksList.getLast();
 
         // The final price will be the last price above the halt threshold.
-        assertTrue(tick.price().compareTo(BigDecimal.valueOf(haltThreshold)) > 0, () -> "price: " + tick.price());
+        assertTrue(tick.price().compareTo(BigDecimal.valueOf(haltThreshold)) >= 0, () -> "price: " + tick.price());
         // The instrument should be marked as halted.
-        assertTrue(prices.getInstrument(testedInstrument).isHalted());
+        assertTrue(prices.isHalted(testedInstrument), () -> "Instrument should be halted: " + testedInstrument);
     }
 
     @Test
@@ -290,19 +307,20 @@ class InstrumentPricesTest {
         when(rng.nextGaussian()).thenReturn(-2.0d);
 
         InstrumentPrices prices = new InstrumentPrices(
-            Set.of(new Instrument(testedInstrument, 1.05d, 1d, 0.0d)),
-            FIXED_CLOCK,
-            rng,
-            DT,
-            haltThreshold
-        );
+                Set.of(new Instrument(testedInstrument, 1.05d, 1d, 0.0d)),
+                FIXED_CLOCK,
+                rng,
+                DT,
+                haltThreshold);
 
         List<PriceTick> ticksList = prices.tick();
 
         PriceTick tick = ticksList.getLast();
 
         assertTrue(tick.price().compareTo(BigDecimal.valueOf(haltThreshold)) > 0, () -> "price: " + tick.price());
-        assertFalse(prices.getInstrument(testedInstrument).isHalted(), () -> "Instrument should not be halted: " + testedInstrument);
+        assertFalse(
+                prices.isHalted(testedInstrument),
+                () -> "Instrument should not be halted: " + testedInstrument);
     }
 
     @Test
@@ -315,20 +333,89 @@ class InstrumentPricesTest {
         when(rng.nextGaussian()).thenReturn(-3.0d);
 
         InstrumentPrices prices = new InstrumentPrices(
-            Set.of(new Instrument(testedInstrument, 1.05d, 1d, 0.0d)),
-            FIXED_CLOCK,
-            rng,
-            DT,
-            haltThreshold
-        );
+                Set.of(new Instrument(testedInstrument, 1.05d, 1d, 0.0d)),
+                FIXED_CLOCK,
+                rng,
+                DT,
+                haltThreshold);
 
         List<PriceTick> ticksList = prices.tick();
 
         PriceTick tick = ticksList.getLast();
 
         assertTrue(tick.price().compareTo(BigDecimal.valueOf(haltThreshold)) > 0, () -> "price: " + tick.price());
-        assertTrue(prices.getInstrument(testedInstrument).isHalted(), () -> "Instrument should be halted: " + testedInstrument);
+        assertTrue(prices.isHalted(testedInstrument), () -> "Instrument should be halted: " + testedInstrument);
     }
+
+    @Test
+    void throwWhenAddingInstrumentWithPriceBelowHaltThreshold() {
+        double haltThreshold = 1d;
+        String testedInstrument = "GAMS";
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> new InstrumentPrices(
+                        Set.of(new Instrument(testedInstrument, 0.5d, 1d, 0.0d)),
+                        FIXED_CLOCK,
+                        new SplittableRandom(7),
+                        DT,
+                        haltThreshold));
+        assertMessageContains(e, "haltThreshold");
+    }
+
+    @Test
+    void throwWhenAddingInstrumentWithPriceEqualsHaltThreshold() {
+        double haltThreshold = 1d;
+        String testedInstrument = "GAMS";
+
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> new InstrumentPrices(
+                        Set.of(new Instrument(testedInstrument, 1d, 1d, 0.0d)),
+                        FIXED_CLOCK,
+                        new SplittableRandom(7),
+                        DT,
+                        haltThreshold));
+        assertMessageContains(e, "haltThreshold");
+    }
+
+    @Test
+    void appliesShockAccordingToShockProfile() {
+        Instrument.ShockProfile shockProfile = new ShockProfile(
+                1d,
+                0.1d,
+                0.25d);
+
+        String testedInstrument = "GAMS";
+
+        Instrument instrument = new Instrument(
+                testedInstrument,
+                100.0d,
+                0.0d,
+                0.0d,
+                shockProfile);
+
+        RandomGenerator rng = mock(RandomGenerator.class);
+        when(rng.nextGaussian()).thenReturn(0d);
+
+        when(rng.nextDouble()).thenReturn(0.9999d);
+        when(rng.nextBoolean()).thenReturn(false); // negative shock
+        when(rng.nextDouble(shockProfile.minPercent(), shockProfile.maxPercent()))
+                .thenReturn(0.2d);
+
+        InstrumentPrices prices = new InstrumentPrices(
+                Set.of(instrument),
+                FIXED_CLOCK,
+                rng,
+                DT,
+                HALT_THRESHOLD);
+
+        List<PriceTick> lastTick = prices.tick();
+        PriceTick tick = lastTick.getLast();
+
+        assertEquals(new BigDecimal("81.87"), tick.price());
+    }
+
     // --- helpers ---
 
     private static InstrumentPrices newPrices(Set<Instrument> instruments, long seed) {

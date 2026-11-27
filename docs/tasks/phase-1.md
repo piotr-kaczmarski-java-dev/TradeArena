@@ -17,7 +17,8 @@ Ask for `/hint` when stuck. Keep each task small enough to run and see working b
 Think about: `double` vs `BigDecimal` vs `long` in minor units for a price. There's no single right answer - be ready to defend yours.
 
 Acceptance:
-- [ ] Unit tests: same seed → same sequence; prices stay positive over many steps; a shock actually happens with a forced random source
+
+- [x] Unit tests: same seed → same sequence; prices stay positive over many steps; a shock actually happens with a forced random source
 
 ## Task 2 - ADR 0003: message serialization
 
@@ -39,6 +40,7 @@ Consider: schema evolution, a schema registry as one more piece of infrastructur
 - Configuration in `application.yml`, bootstrap servers matching your Compose listener for the host.
 
 Acceptance:
+
 - [ ] `docker compose up -d`, `./mvnw -pl market-data spring-boot:run` → ticks visible with `kafka-console-consumer --property print.key=true --property print.partition=true`
 - [ ] The same instrument always lands on the same partition (check it, don't assume it)
 - [ ] Golden-file test for `PriceTick` (ADR 0003): a sample `price-tick-v1.json` in test resources; every stored sample still deserializes with all its fields and types; an extra unknown field is ignored, a missing required field fails
@@ -51,6 +53,7 @@ Acceptance:
 - Decide `auto.offset.reset` (`earliest` or `latest`) and be able to say what each does for a **new** group vs an **existing** one.
 
 Experiments (the real learning - do them, note what you see):
+
 - [ ] Stop the consumer for a minute, start it again. Did it miss ticks, re-read them, or neither? Check with `kafka-consumer-groups --describe` (look at `LAG`).
 - [ ] Run **two** portfolio instances (different ports, same group). How are the 3 partitions split? Kill one - what happens, and how long does it take?
 - [ ] Run a second instance with a **different** group id. What does it receive?
@@ -68,6 +71,6 @@ Think about: how do you wait for an async message in a test without `Thread.slee
 - Topic, partition, offset, consumer group - explain with this project's `prices` topic.
 - What does the key give you? What do you lose with a null key? What happens to per-key ordering if you add partitions later?
 - `acks=0/1/all` and `min.insync.replicas` - what can be lost in each case?
-- What does producer idempotence protect against, and what does it *not* protect against?
+- What does producer idempotence protect against, and what does it _not_ protect against?
 - Auto-commit vs manual commit: in which crash scenario does each one lose or duplicate a message?
 - Why is a dropped price tick much less serious than a dropped trade? (Hint: Phase 3.)
