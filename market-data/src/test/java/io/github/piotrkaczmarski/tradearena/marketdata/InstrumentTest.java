@@ -3,11 +3,14 @@ package io.github.piotrkaczmarski.tradearena.marketdata;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+
+import io.github.piotrkaczmarski.tradearena.marketdata.Instrument.ShockProfile;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,5 +86,24 @@ public class InstrumentTest {
     @Test
     void acceptsInstrumentWithMinimumStartingPrice() {
         assertDoesNotThrow(() -> new Instrument("GAMS", 0.01, 0.2d, 0.1d));
+    }
+
+    // --- ShockProfile: log-return magnitudes ---
+
+    @ParameterizedTest(name = "min = {0}, max = {1} -> {2}")
+    @CsvSource({
+            "-0.1,  0.2, minLogReturnMagnitude",
+            "-0.2, -0.1, minLogReturnMagnitude",
+            "0.1,  -0.2, maxLogReturnMagnitude" })
+    void shockProfileRejectsNegativeMagnitude(double min, double max, String expectedField) {
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> new ShockProfile(1.0d, min, max));
+        assertTrue(e.getMessage().contains(expectedField), e.getMessage());
+    }
+
+    @Test
+    void shockProfileAcceptsZeroMagnitude() {
+        assertDoesNotThrow(() -> new ShockProfile(1.0d, 0.0d, 0.0d));
     }
 }
