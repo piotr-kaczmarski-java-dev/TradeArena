@@ -40,7 +40,7 @@ services:
 
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
 
-      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
 
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     ports:
@@ -53,6 +53,16 @@ services:
       timeout: 10s
       retries: 10
       start_period: 15s
+
+  kafka-init:
+    image: apache/kafka:4.1.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --topic prices --if-not-exists --partitions 3 --replication-factor 1"
+    restart: "no"
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.1
