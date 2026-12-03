@@ -92,3 +92,11 @@ This log is a deliverable: revision notes before interviews, and the honest answ
 - Interview question this answers: "How do you structure commits and PRs - and why keep refactors separate from behaviour changes?" (reviewability, `git bisect`/`revert`, a refactor shouldn't change test assertions). Also: "Your config check depends on two values that live in different classes - where does the validation go?" (where both are known, at startup - here `ratePerHour * dtHours <= 1` in the `InstrumentPrices` constructor). And: "What did you lose by replacing `Duration` with a `double`?" (unit safety - a nanosecond value compiled fine as hours).
 - Rejected from AI suggestions, and why: nothing rejected.
 - Next: Phase 1 Task 3 - the Kafka producer. Warm-up first: why key `prices` messages by instrument symbol, and what breaks with a null key?
+
+## 2026-12-03 - Kafka topic init container, tick publisher
+- Built: Kafka topic init container and a tick publisher sending prices to Kafka.
+- Written by me / by the assistant: I wrote all the code. Assistant: explanations and reviews.
+- Learned: I learned about handling of Kafka message sending with `KafkaTemplate`. Also, I learned how to store configuration with records! Neat.
+- Interview question this answers: "How does Kafka guarantee ordering?" (only per partition - key by the thing that must stay in order; adding partitions changes the key -> partition mapping). Also: "`send()` returned - is the message on the broker?" (no, it's in the producer's buffer; fire-and-log vs blocking `get()` vs outbox, chosen by how bad losing the message is - a price tick is state, a trade is an event). And: "My client reaches the bootstrap server, then fails - why?" (`advertised.listeners`; `localhost` means a different machine in each container).
+- Rejected from AI suggestions, and why: nothing rejected this time. My choices: topics are created by infrastructure (init container, auto-create off), not by the app; one tick interval plus a time-speed factor, with `dt` derived from them.
+- Next: check that each symbol lands on exactly one partition (300-message check); producer settings (`delivery.timeout.ms` vs `request.timeout.ms`); golden-file test for `PriceTick`; ADR 0004 (topics owned by infrastructure); tune sigma for `time-speed: 60` (CARS moved +5.5% in one tick).
