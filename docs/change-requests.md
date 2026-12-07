@@ -1,0 +1,49 @@
+# Change requests (the "DLC" backlog)
+
+Topics parked to keep the main plan moving (see "Depth: MVP first, then adapt" in `CLAUDE.md`). Each CR is a **concrete change to the app** that makes you use a concept again - spaced repetition, not a reading list.
+
+Pull a CR in when its trigger comes up, at the end of a phase, or as the small option in `/start`. When done: tick it, note the date, and mention it in the work log.
+
+**Size:** S = under 1 session, M = about 1 session, L = 2+ sessions.
+
+## Open
+
+### CR-1 - Consumers ignore stale price ticks
+- **Practises:** producer buffering after a broker outage (`delivery.timeout.ms`, the burst of stale ticks), consumer-side defences.
+- **Change:** a tick older than N seconds (configurable) is skipped and counted, not applied as the current price.
+- **Why parked:** weak answer in the 2026-12-07 mock interview (Q3); no consumer of prices exists yet.
+- **Trigger:** Phase 1 Task 4 is done, or the gateway price relay (Phase 4). **Size:** S
+
+### CR-2 - market-data survives Kafka being down at startup
+- **Practises:** `max.block.ms`, exceptions thrown by `send()` vs a failed future, what `KafkaTemplate` does with each.
+- **Change:** start the app with Kafka stopped; the scheduler must keep running, failures are logged/counted, ticks flow once Kafka is up. Prove it with a test.
+- **Why parked:** found in the mock interview; not needed for the Phase 1 MVP.
+- **Trigger:** Task 5 (Testcontainers IT) - you can stop the container there. **Size:** S-M
+
+### CR-3 - Rename `price` to `lastPrice` in `PriceTick`
+- **Practises:** schema evolution, expand-contract, Kafka retention (old messages stay in the topic), ADR 0003 rules, golden files for v1 and v2.
+- **Change:** do the rename for real, in steps, so that at no point does an old or new consumer break. Then decide whether `@JsonProperty("price")` would have been the better call, and why.
+- **Why parked:** you answered it well in theory (mock interview Q4); doing it is the next level.
+- **Trigger:** after Phase 3, when there are real consumers of `prices` in two services. **Size:** M
+
+### CR-4 - PriceTick test leftovers
+- **Practises:** pinning library defaults in tests (Jackson 3), test readability.
+- **Change:** test "missing `schemaVersion` fails" (and decide whether it *should* fail); shared helper for reading golden files; explicit imports instead of `Assertions.*`; optionally an exact message match on the missing-price NPE (helpful NPE messages, JEP 358).
+- **Why parked:** refinements; the golden-file task's MVP is done.
+- **Trigger:** next time you touch `PriceTick`. **Size:** S
+
+### CR-5 - ADR 0004: Kafka topics are owned by infrastructure
+- **Practises:** writing down a decision and its alternatives (app-created topics, auto-create, init container).
+- **Change:** short ADR from your 2026-12-03 decision.
+- **Why parked:** the decision is made and working; the write-up isn't blocking.
+- **Trigger:** end of Phase 1. **Size:** S
+
+### CR-6 - Tune volatility for `time-speed: 60`
+- **Practises:** volatility scales with the square root of time - worked numbers.
+- **Change:** pick sigma so that one tick at the demo speed moves a price by a believable amount (CARS moved +5.5% in one tick).
+- **Why parked:** game feel, not learning-critical.
+- **Trigger:** before the first browser demo (Phase 4). **Size:** S
+
+## Done
+
+_(none yet)_

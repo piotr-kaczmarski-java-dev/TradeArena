@@ -4,6 +4,8 @@ Learning-first: each phase lists what Piotr should be able to **explain, build a
 
 Rough pace: ~10-12 hours a week. **Phases 0-3 carry most of the value; start applying for jobs after Phase 2.**
 
+**Realistic pace (re-estimated 2026-12-07):** Phase 0 took the planned week; Phase 1 is in its 3rd week (deep simulator, ADR 0003, golden files). The week numbers below are the original plan; from here on, expect roughly 2-2.5x. Targets: Phase 1 mid-December 2026, Phase 2 late January - mid-February 2027 (start applying), Phase 3 ~March, Phase 4 (playable in the browser) ~April. To keep it there: MVP first per task, session budgets, refinements parked as change requests (`docs/change-requests.md`).
+
 ## Phase 0 - Skeleton (week 1)
 
 - [x] Maven multi-module skeleton, health endpoints, smoke tests (assistant)

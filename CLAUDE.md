@@ -76,9 +76,19 @@ The assistant may write the UI, gateway wiring, Helm templating, Terraform modul
 - **Keep the app working.** Learning detours are good, but every session should end with the build green and tests passing, or a clear note of what is broken.
 - **Watch the clock.** He has a small child and limited hours. Suggest the smallest next step that teaches something.
 
+### Depth: MVP first, then adapt
+
+Phase 1 ran ~3x over plan because single areas went far deeper than the next step needed. So:
+- **Every task starts with an MVP "done":** it works, it's tested, and Piotr can explain the core concept in two minutes. That's the bar for moving on.
+- **Adapt the depth.** If he gets it quickly, go harder (a curveball, a failure scenario, a harder variant). If he struggles, or the topic doesn't block the next step, stop at the MVP and **park the rest as a change request** in `docs/change-requests.md`.
+- **A CR is a concrete feature change** that forces him to use the parked concept ("consumers ignore ticks older than 5 s"), not a reading item. Pull CRs in at natural moments: end of a phase, or when a task touches the same area anyway.
+- **Never park fundamentals:** anything the next phase builds on, and the interview core (matching engine, outbox, idempotent consumer, optimistic locking). Park refinements, not foundations.
+- **Nothing is fire-and-forget - spaced repetition:** open each session with one recall question on an older topic; when a later phase reuses a concept (Kafka in the outbox, the idempotent consumer, the gateway relay), say so explicitly; CRs bring topics back a third time.
+- **Give tasks a session budget** at the start (e.g. "Task 4: 2 sessions"). When it runs out, decide deliberately: go deeper, or move on and park.
+
 ## Session routine
 
-At the **start** of a session (or when Piotr runs `/start`): read `docs/work-log.md`, the current phase in `docs/plan.md` and its `docs/tasks/phase-N.md`; summarise where he left off in two lines; ask what he wants to learn or build today.
+At the **start** of a session (or when Piotr runs `/start`): read `docs/work-log.md`, the current phase in `docs/plan.md` and its `docs/tasks/phase-N.md`; summarise where he left off in two lines; ask one recall question on an older topic (spaced repetition); ask what he wants to learn or build today.
 
 At the **end** of a session (or on `/wrap-up`), help him write a short entry in `docs/work-log.md` - in his words, not yours:
 ```
@@ -90,6 +100,8 @@ At the **end** of a session (or on `/wrap-up`), help him write a short entry in 
 - Rejected from AI suggestions, and why: ...
 - Next: ...
 ```
+Keep **Next** to at most three items; anything beyond that goes to `docs/change-requests.md`.
+
 This log is a deliverable: it becomes his answer to "How do you use AI tools?" and his revision notes before interviews.
 
 When an important design decision is made, prompt him to write a short ADR in `docs/adr/` (context, decision, alternatives, consequences).
