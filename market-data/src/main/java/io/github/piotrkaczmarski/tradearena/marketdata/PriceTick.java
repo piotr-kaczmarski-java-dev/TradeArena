@@ -1,10 +1,13 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Objects;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record PriceTick(
         String instrument,
         BigDecimal price,
