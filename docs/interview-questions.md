@@ -9,6 +9,10 @@ Collected while building. Mark ✅ when you can answer out loud in under two min
 - [ ] What is the dual-write problem, and how does the outbox pattern solve it?
 - [ ] How do you make a consumer idempotent?
 - [ ] What's a dead-letter topic and when do you use one?
+- [ ] `send()` returned - is the message on the broker? Fire-and-log vs blocking `get()` vs outbox: how do you choose?
+- [ ] The broker is down for 3 minutes - what happens to the thread calling `send()`, to the buffered messages, and what do consumers see when it's back? (`delivery.timeout.ms`, `max.block.ms`, stale burst)
+- [ ] Can retries reorder messages within one partition? How does the idempotent producer prevent it?
+- [ ] How do you rename a field in an event schema without breaking independently deployed consumers? (expand-contract, retention, or rename only in code)
 
 ## Matching engine / core Java
 - [ ] Which data structures for an order book, and what's the complexity of insert, cancel and match?
