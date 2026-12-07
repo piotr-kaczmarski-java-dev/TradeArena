@@ -1,0 +1,7 @@
+{
+  "instrument" : "GAMZ",
+  "price" : 101.25,
+  "timestamp" : "2023-06-01T12:00:00Z",
+  "schemaVersion" : 1,
+  "extraField1" : "extraValue1"
+}
