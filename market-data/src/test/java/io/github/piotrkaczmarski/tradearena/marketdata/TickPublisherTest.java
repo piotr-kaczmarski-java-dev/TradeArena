@@ -1,8 +1,11 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
-import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 
@@ -12,32 +15,50 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-public class TickPublisherTest {
+@ExtendWith(MockitoExtension.class)
+class TickPublisherTest {
 
     private static final String TEST_TOPIC = "test-topic";
 
+    @Mock
+    private KafkaTemplate<String, PriceTick> mockKafkaTemplate;
+
+    @Mock
+    private InstrumentPrices mockInstrumentPrices;
+
+    private SimpleMeterRegistry meterRegistry;
+
+    private TickPublisher tickPublisher;
+
+
+    @BeforeEach
+    void setUp() {
+        meterRegistry = new SimpleMeterRegistry();
+
+        tickPublisher = new TickPublisher(
+            mockInstrumentPrices,
+            mockKafkaTemplate,
+            meterRegistry,
+            TEST_TOPIC
+        );
+    }
+
     @Test
     void publishesTicksToKafkaWithCorrectKeys() {
-        KafkaTemplate<String, PriceTick> mockKafkaTemplate = mock(KafkaTemplate.class);
 
-        PriceTick testTick = new PriceTick("TEST_INSTRUMENT", new java.math.BigDecimal("100.0"), java.time.Instant.now());
-        PriceTick testTick2 = new PriceTick("TEST_INSTRUMENT_2", new java.math.BigDecimal("200.0"), java.time.Instant.now());
+        PriceTick testTick = new PriceTick("TEST_INSTRUMENT", new BigDecimal("100.0"), Instant.now());
+        PriceTick testTick2 = new PriceTick("TEST_INSTRUMENT_2", new BigDecimal("200.0"), Instant.now());
 
-        when(mockKafkaTemplate.send(TEST_TOPIC, testTick.instrument(), testTick)).thenReturn(
+        when(mockKafkaTemplate.send(any(String.class), any(String.class), any(PriceTick.class))).thenReturn(
             CompletableFuture.completedFuture(null)
         );
 
-        InstrumentPrices mockInstrumentPrices = mock(InstrumentPrices.class);
         when(mockInstrumentPrices.tick()).thenReturn(List.of(testTick, testTick2));
-
-        TickPublisher tickPublisher = new TickPublisher(
-            mockInstrumentPrices,
-            mockKafkaTemplate,
-            mock(MeterRegistry.class),
-            TEST_TOPIC
-        );
 
         tickPublisher.publishTicks();
 
@@ -48,8 +69,6 @@ public class TickPublisherTest {
 
     @Test
     void failedSendIncrementsCounter() {
-        KafkaTemplate<String, PriceTick> mockKafkaTemplate = mock(KafkaTemplate.class);
-
         PriceTick testTick = new PriceTick("TEST_INSTRUMENT", new BigDecimal("100.0"), Instant.now());
 
         CompletableFuture<SendResult<String, PriceTick>> failedFuture = new CompletableFuture<>();
@@ -57,17 +76,7 @@ public class TickPublisherTest {
 
         when(mockKafkaTemplate.send(any(), any(), any())).thenReturn(failedFuture);
 
-        InstrumentPrices mockInstrumentPrices = mock(InstrumentPrices.class);
         when(mockInstrumentPrices.tick()).thenReturn(List.of(testTick));
-
-        MeterRegistry meterRegistry = new SimpleMeterRegistry();
-
-        TickPublisher tickPublisher = new TickPublisher(
-            mockInstrumentPrices,
-            mockKafkaTemplate,
-            meterRegistry,
-            TEST_TOPIC
-        );
 
         tickPublisher.publishTicks();
 
@@ -77,26 +86,14 @@ public class TickPublisherTest {
 
     @Test
     void successfulSendDoesNotIncrementCounter() {
-        KafkaTemplate<String, PriceTick> mockKafkaTemplate = mock(KafkaTemplate.class);
-
-        PriceTick testTick = new PriceTick("TEST_INSTRUMENT", new java.math.BigDecimal("100.0"), java.time.Instant.now());
+        PriceTick testTick = new PriceTick("TEST_INSTRUMENT", new BigDecimal("100.0"), Instant.now());
 
         CompletableFuture<SendResult<String, PriceTick>> successfulFuture = new CompletableFuture<>();
         successfulFuture.complete(null);
 
         when(mockKafkaTemplate.send(any(), any(), any())).thenReturn(successfulFuture);
 
-        InstrumentPrices mockInstrumentPrices = mock(InstrumentPrices.class);
         when(mockInstrumentPrices.tick()).thenReturn(List.of(testTick));
-
-        MeterRegistry meterRegistry = new SimpleMeterRegistry();
-
-        TickPublisher tickPublisher = new TickPublisher(
-            mockInstrumentPrices,
-            mockKafkaTemplate,
-            meterRegistry,
-            TEST_TOPIC
-        );
 
         tickPublisher.publishTicks();
 
