@@ -13,6 +13,7 @@ Collected while building. Mark ✅ when you can answer out loud in under two min
 - [ ] The broker is down for 3 minutes - what happens to the thread calling `send()`, to the buffered messages, and what do consumers see when it's back? (`delivery.timeout.ms`, `max.block.ms`, stale burst)
 - [ ] Can retries reorder messages within one partition? How does the idempotent producer prevent it?
 - [ ] How do you rename a field in an event schema without breaking independently deployed consumers? (expand-contract, retention, or rename only in code)
+- [ ] Your `@KafkaListener` wraps its body in `try { ... } catch (Exception e) { log }` and processing fails. What happens to the offset and the message - and when is that acceptable?
 
 ## Matching engine / core Java
 - [ ] Which data structures for an order book, and what's the complexity of insert, cancel and match?
@@ -31,6 +32,7 @@ Collected while building. Mark ✅ when you can answer out loud in under two min
 - [ ] Unit vs integration tests - what goes where in this project?
 - [ ] Why Testcontainers rather than H2 or an embedded Kafka?
 - [ ] How do you test concurrent code?
+- [ ] How can mocks hide a bug? What does Mockito's strict stubbing catch, and what does it not catch?
 
 ## Docker / Kubernetes / CI
 - [ ] Readiness vs liveness probes?
