@@ -42,7 +42,7 @@ Consider: schema evolution, a schema registry as one more piece of infrastructur
 Acceptance:
 
 - [x] `docker compose up -d`, `./mvnw -pl market-data spring-boot:run` → ticks visible with `kafka-console-consumer --property print.key=true --property print.partition=true`
-- [ ] The same instrument always lands on the same partition (check it, don't assume it)
+- [x] The same instrument always lands on the same partition (check it, don't assume it) - 2026-12-08 CLI check: CARS, COMP -> partition 0, BOKS -> 2
 - [x] Golden-file test for `PriceTick` (ADR 0003): a sample `price-tick-v1.json` in test resources; every stored sample still deserializes with all its fields and types; an extra unknown field is ignored, a missing required field fails
 
 ## Task 4 - A consumer that logs ticks (`portfolio`)
@@ -63,6 +63,7 @@ Experiments (the real learning - do them, note what you see):
 **Goal:** the convention "every service has at least one Testcontainers integration test" starts here.
 
 - [ ] A `market-data` IT that starts Kafka in Testcontainers, lets the app publish, and asserts a tick for a known instrument arrives with the right key. Runs in `./mvnw verify` and in CI.
+- [ ] The same IT asserts that each symbol lands on exactly one partition over N messages (a regression guard for the 2026-12-08 CLI check - protects against null keys or a changed partitioner).
 
 Think about: how do you wait for an async message in a test without `Thread.sleep`?
 

@@ -44,6 +44,12 @@ Pull a CR in when its trigger comes up, at the end of a phase, or as the small o
 - **Why parked:** game feel, not learning-critical.
 - **Trigger:** before the first browser demo (Phase 4). **Size:** S
 
+### CR-7 - TickPublisherTest on strict stubs
+- **Practises:** Mockito defaults (an unstubbed `CompletableFuture` comes back *completed*, which hid a missing stub on 2026-12-08), `MockitoExtension` and strict stubbing, real objects vs mocks.
+- **Change:** move `TickPublisherTest` to `@ExtendWith(MockitoExtension.class)` with `@Mock` fields; check that an unused or mismatched stub now fails loudly; real `SimpleMeterRegistry` in every test; shared setup in `@BeforeEach`; explicit imports instead of `Mockito.*` and inline full class names.
+- **Why parked:** the tests work and the mutation check passed; this is refinement, done late in the evening.
+- **Trigger:** next time you touch `TickPublisher`, or before writing the Task 4 consumer tests. **Size:** S
+
 ## Done
 
 _(none yet)_

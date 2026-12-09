@@ -19,7 +19,7 @@ Rough pace: ~10-12 hours a week. **Phases 0-3 carry most of the value; start app
 ## Phase 1 - Prices (week 2) ← current → `docs/tasks/phase-1.md`
 
 - [x] `market-data`: price simulator (random walk with drift and volatility, occasional shocks)
-- [ ] Kafka producer: `prices` topic, key = instrument, JSON or Avro serialization (decide in an ADR)
+- [x] Kafka producer: `prices` topic, key = instrument, JSON or Avro serialization (decide in an ADR)
 - [ ] A consumer that logs ticks
 
 **Can explain:** topics, partitions, keys and ordering; producer acks and idempotence; consumer groups, offsets, auto vs manual commit.
