@@ -1,6 +1,13 @@
 spring:
   application:
     name: portfolio
+  kafka:
+    bootstrap-servers: localhost:9094
+    consumer:
+      group-id: portfolio
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 server:
   port: 8083
@@ -10,3 +17,8 @@ management:
     web:
       exposure:
         include: health,info
+
+tradearena:
+  kafka:
+    topic:
+      prices: prices
