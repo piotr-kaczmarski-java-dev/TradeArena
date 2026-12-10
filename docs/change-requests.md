@@ -44,6 +44,12 @@ Pull a CR in when its trigger comes up, at the end of a phase, or as the small o
 - **Why parked:** game feel, not learning-critical.
 - **Trigger:** before the first browser demo (Phase 4). **Size:** S
 
+### CR-8 - Explicit Kafka producer settings in `market-data`
+- **Practises:** the producer properties worth knowing by name - `acks`, `enable.idempotence`, `delivery.timeout.ms`, `max.block.ms`, `linger.ms`/`batch.size` - and Kafka client vs Spring Kafka vs Spring Integration names.
+- **Change:** set them explicitly under `spring.kafka.producer.properties` (defaults are fine), one comment each on what it controls; check the effective values in the `ProducerConfig values:` startup log.
+- **Why parked:** on 2026-12-10 I couldn't name `max.block.ms` and confused `delivery.timeout.ms` with Spring Integration's `sendTimeout`; not blocking Task 4.
+- **Trigger:** with CR-2, or the next time you touch the producer config. **Size:** S
+
 ## Done
 
 ### CR-7 - TickPublisherTest on strict stubs ✅ 2026-12-09

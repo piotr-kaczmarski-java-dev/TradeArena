@@ -54,9 +54,17 @@ Acceptance:
 
 Experiments (the real learning - do them, note what you see):
 
-- [ ] Stop the consumer for a minute, start it again. Did it miss ticks, re-read them, or neither? Check with `kafka-consumer-groups --describe` (look at `LAG`).
+- [x] Stop the consumer for a minute, start it again. Did it miss ticks, re-read them, or neither? Check with `kafka-consumer-groups --describe` (look at `LAG`).
 - [ ] Run **two** portfolio instances (different ports, same group). How are the 3 partitions split? Kill one - what happens, and how long does it take?
 - [ ] Run a second instance with a **different** group id. What does it receive?
+
+## Task 4b - Shared `events` module
+
+**Goal:** `portfolio` consumes `PriceTick` as a typed record instead of a raw `String` (Task 4 PoC). Decided 2026-12-10: a shared module over per-service copies (monorepo, one deployer; copies risk drifting out of sync).
+
+- [ ] New Maven module `events` with `PriceTick` (and its golden-file tests); `market-data` and `portfolio` depend on it.
+- [ ] The `portfolio` listener deserializes `PriceTick`; the tolerant reader (`ignoreUnknown`) still holds.
+- [ ] Short ADR: shared module vs per-service copies vs schema registry + code generation - and what you'd pick in a 20-team company.
 
 ## Task 5 - One integration test (`*IT.java`)
 
