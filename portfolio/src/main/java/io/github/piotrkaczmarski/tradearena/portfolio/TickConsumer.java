@@ -18,8 +18,9 @@ public class TickConsumer {
     public void consumeTick(
         ConsumerRecord<String, String> record,
         @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
-        @Header(KafkaHeaders.RECEIVED_TOPIC) String topic) {
-        LOGGER.debug("Received tick for instrument: {} with price: {} at timestamp: {} from partition: {} on topic: {}",
-            record.key(), record.value(), record.timestamp(), partition, topic);
+        @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
+        @Header(KafkaHeaders.OFFSET) long offset) {
+        LOGGER.info("Received tick for instrument: {} with price: {} at timestamp: {} from partition: {} on topic: {} at offset: {}",
+            record.key(), record.value(), record.timestamp(), partition, topic, offset);
     }
 }
