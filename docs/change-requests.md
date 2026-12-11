@@ -50,6 +50,18 @@ Pull a CR in when its trigger comes up, at the end of a phase, or as the small o
 - **Why parked:** on 2026-12-10 I couldn't name `max.block.ms` and confused `delivery.timeout.ms` with Spring Integration's `sendTimeout`; not blocking Task 4.
 - **Trigger:** with CR-2, or the next time you touch the producer config. **Size:** S
 
+### CR-9 - Cooperative rebalancing in `portfolio`
+- **Practises:** eager vs cooperative rebalance (`range` vs `cooperative-sticky` assignor, Kafka 4's new consumer protocol `group.protocol=consumer`), stop-the-world rebalances.
+- **Change:** switch the `portfolio` consumer to cooperative rebalancing; repeat the 2026-12-11 Ctrl+C experiment and compare the logs - which partitions get revoked from the instance that stays?
+- **Why parked:** seen on 2026-12-11 (instance 1 gave up `prices-1` although only `prices-2` moved); not needed for the Phase 1 MVP.
+- **Trigger:** Phase 3, when `portfolio` consumes `trades` and a rebalance pauses settlement. **Size:** S
+
+### CR-10 - Force a duplicate after a crash
+- **Practises:** at-least-once delivery, the processing-to-commit window, `AckMode`.
+- **Change:** make the listener slow (e.g. a 2 s sleep after logging, behind a flag), `kill -9` mid-sleep, and show the same offset logged by both instances. Then explain what the idempotent consumer will do with it.
+- **Why parked:** no duplicate was seen on 2026-12-11 (the window is milliseconds at 0.5 s per tick); the idempotent consumer is Phase 3.
+- **Trigger:** right before the Phase 3 idempotent consumer - it's the failing scenario that consumer must survive. **Size:** S
+
 ## Done
 
 ### CR-7 - TickPublisherTest on strict stubs ✅ 2026-12-09

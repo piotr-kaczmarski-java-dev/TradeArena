@@ -18,6 +18,7 @@ Collected while building. Mark ✅ when you can answer out loud in under two min
 - [ ] Kafka is down when the app starts: why does a `@KafkaListener` app still start, while a producer's `send()` can block for 60 s?
 - [ ] You add a second consumer instance to the group. How are 3 partitions split, and why can the work still be uneven? What does a fourth instance do?
 - [ ] A consumer dies with `kill -9` vs a graceful shutdown: how long until its partitions move, and why? (`session.timeout.ms`, leave-group)
+- [ ] Who commits the offset in Spring Kafka - Kafka's auto-commit or the listener container? When exactly, with the default `AckMode.BATCH`, and what does that mean for duplicates after a crash?
 - [ ] Shared event library vs per-service copies vs schema registry: which would you pick, in a monorepo and in a 20-team company?
 
 ## Matching engine / core Java
