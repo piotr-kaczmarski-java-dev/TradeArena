@@ -27,6 +27,7 @@ Collected while building. Mark ✅ when you can answer out loud in under two min
 - [ ] Why a single writer per instrument instead of locks? What are the trade-offs?
 - [ ] Virtual threads: what problem do they solve, and when do they not help?
 - [ ] How do you benchmark Java code without fooling yourself? (JIT warm-up, dead-code elimination - JMH)
+- [ ] Is Java backward or forward compatible? Why can't JDK 23 compile with `--release 25`, and what error does a Java 25 jar give on a Java 17 JVM?
 
 ## Persistence
 - [ ] Optimistic vs pessimistic locking - which for a cash balance, and why?
@@ -45,6 +46,7 @@ Collected while building. Mark ✅ when you can answer out loud in under two min
 - [ ] How does a rolling update avoid downtime?
 - [ ] ConfigMap vs Secret - and why a Kubernetes Secret is not really secret?
 - [ ] Describe your CI pipeline stage by stage.
+- [ ] How do you keep secrets out of the repo in local Compose setups, and why fail fast (`${VAR:?}`) instead of defaults?
 
 ## System design
 - [ ] Walk me through TradeArena's architecture in 5 minutes.
