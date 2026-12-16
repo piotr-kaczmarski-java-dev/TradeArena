@@ -1,5 +1,6 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
+import io.github.piotrkaczmarski.tradearena.events.PriceTick;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

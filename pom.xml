@@ -23,6 +23,7 @@
         <module>trading</module>
         <module>portfolio</module>
         <module>gateway</module>
+        <module>events</module>
     </modules>
 
     <build>

@@ -1,5 +1,6 @@
 package io.github.piotrkaczmarski.tradearena.marketdata;
 
+import io.github.piotrkaczmarski.tradearena.events.PriceTick;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
