@@ -56,7 +56,7 @@ Experiments (the real learning - do them, note what you see):
 
 - [x] Stop the consumer for a minute, start it again. Did it miss ticks, re-read them, or neither? Check with `kafka-consumer-groups --describe` (look at `LAG`).
 - [x] Run **two** portfolio instances (different ports, same group). How are the 3 partitions split? Kill one - what happens, and how long does it take?
-- [ ] Run a second instance with a **different** group id. What does it receive?
+- [x] Run a second instance with a **different** group id. What does it receive?
 
 ## Task 4b - Shared `events` module
 

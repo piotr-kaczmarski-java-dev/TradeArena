@@ -20,7 +20,7 @@ Rough pace: ~10-12 hours a week. **Phases 0-3 carry most of the value; start app
 
 - [x] `market-data`: price simulator (random walk with drift and volatility, occasional shocks)
 - [x] Kafka producer: `prices` topic, key = instrument, JSON or Avro serialization (decide in an ADR)
-- [ ] A consumer that logs ticks
+- [x] A consumer that logs ticks
 
 **Can explain:** topics, partitions, keys and ordering; producer acks and idempotence; consumer groups, offsets, auto vs manual commit.
 
@@ -38,6 +38,7 @@ Rough pace: ~10-12 hours a week. **Phases 0-3 carry most of the value; start app
 
 - [ ] Cash and position reservation when an order is placed; release on cancel
 - [ ] Trade settlement from the `trades` topic with an **idempotent consumer** - **by Piotr**
+- [ ] Error handling for settlement: blocking retries with backoff (`DefaultErrorHandler`), then a **dead-letter topic** (`DeadLetterPublishingRecoverer`) plus an alert; no trade is ever silently skipped - **by Piotr**
 - [ ] JPA entities, transactions, **optimistic locking** against double-spending - **by Piotr**
 - [ ] Flyway migrations
 - [ ] Testcontainers integration tests (PostgreSQL + Kafka) - **by Piotr**

@@ -62,6 +62,12 @@ Pull a CR in when its trigger comes up, at the end of a phase, or as the small o
 - **Why parked:** no duplicate was seen on 2026-12-11 (the window is milliseconds at 0.5 s per tick); the idempotent consumer is Phase 3.
 - **Trigger:** right before the Phase 3 idempotent consumer - it's the failing scenario that consumer must survive. **Size:** S
 
+### CR-11 - Poison-pill tick goes to a dead-letter topic
+- **Practises:** `ErrorHandlingDeserializer`, `DefaultErrorHandler` and its backoff, non-retryable exceptions, `DeadLetterPublishingRecoverer`, blocking vs non-blocking retry (`@RetryableTopic`).
+- **Change:** publish a malformed message to `prices` (e.g. with `kafka-console-producer`); the typed `portfolio` listener must not loop or stall: the record lands in `prices-dlt` with the original topic/partition/offset in its headers, and the following ticks are consumed normally. Prove it in a test.
+- **Why parked:** came up on 2026-12-16 (recall question on catch-and-log listeners); the full retry + DLT for trades is a Phase 3 plan item, this is the small first version.
+- **Trigger:** right after Task 4b step 2 (typed listener). **Size:** S-M
+
 ## Done
 
 ### CR-7 - TickPublisherTest on strict stubs ✅ 2026-12-09
