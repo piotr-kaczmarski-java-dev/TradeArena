@@ -1,4 +1,4 @@
-package io.github.piotrkaczmarski.tradearena.marketdata;
+package io.github.piotrkaczmarski.tradearena.events;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 

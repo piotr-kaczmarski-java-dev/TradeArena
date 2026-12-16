@@ -13,6 +13,7 @@ import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
+import io.github.piotrkaczmarski.tradearena.events.PriceTick;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
