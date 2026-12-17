@@ -62,8 +62,8 @@ Experiments (the real learning - do them, note what you see):
 
 **Goal:** `portfolio` consumes `PriceTick` as a typed record instead of a raw `String` (Task 4 PoC). Decided 2026-12-10: a shared module over per-service copies (monorepo, one deployer; copies risk drifting out of sync).
 
-- [ ] New Maven module `events` with `PriceTick` (and its golden-file tests); `market-data` and `portfolio` depend on it.
-- [ ] The `portfolio` listener deserializes `PriceTick`; the tolerant reader (`ignoreUnknown`) still holds.
+- [x] New Maven module `events` with `PriceTick` (and its golden-file tests); `market-data` and `portfolio` depend on it.
+- [x] The `portfolio` listener deserializes `PriceTick`; the tolerant reader (`ignoreUnknown`) still holds.
 - [ ] Short ADR: shared module vs per-service copies vs schema registry + code generation - and what you'd pick in a 20-team company.
 
 ## Task 5 - One integration test (`*IT.java`)

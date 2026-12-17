@@ -66,7 +66,8 @@ Pull a CR in when its trigger comes up, at the end of a phase, or as the small o
 - **Practises:** `ErrorHandlingDeserializer`, `DefaultErrorHandler` and its backoff, non-retryable exceptions, `DeadLetterPublishingRecoverer`, blocking vs non-blocking retry (`@RetryableTopic`).
 - **Change:** publish a malformed message to `prices` (e.g. with `kafka-console-producer`); the typed `portfolio` listener must not loop or stall: the record lands in `prices-dlt` with the original topic/partition/offset in its headers, and the following ticks are consumed normally. Prove it in a test.
 - **Why parked:** came up on 2026-12-16 (recall question on catch-and-log listeners); the full retry + DLT for trades is a Phase 3 plan item, this is the small first version.
-- **Trigger:** right after Task 4b step 2 (typed listener). **Size:** S-M
+- **Seen for real 2026-12-17:** a `__TypeId__` naming an untrusted class failed in `poll()`; `DefaultErrorHandler` refused it ("cannot process 'SerializationException's directly") and the consumer stayed on `prices-0@27114` while the LAG grew.
+- **Trigger:** right after Task 4b step 2 (typed listener). **Size:** S-M - **due now**.
 
 ## Done
 

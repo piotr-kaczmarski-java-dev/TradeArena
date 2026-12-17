@@ -21,6 +21,8 @@ Collected while building. Mark ✅ when you can answer out loud in under two min
 - [ ] Who commits the offset in Spring Kafka - Kafka's auto-commit or the listener container? When exactly, with the default `AckMode.BATCH`, and what does that mean for duplicates after a crash?
 - [ ] Who retries a failed record in Spring Kafka, and how (`DefaultErrorHandler`, seek + backoff, recoverer)? Blocking vs non-blocking retry (`@RetryableTopic`): what does each cost? Why is a deserialization error not retried?
 - [ ] Shared event library vs per-service copies vs schema registry: which would you pick, in a monorepo and in a 20-team company?
+- [ ] Spring Kafka's `__TypeId__` header: what is it for, why turn it off, and how does the consumer then know the type? Why do trusted packages exist?
+- [ ] A record can't be deserialized: where does it fail, why can't `DefaultErrorHandler` retry it, and what do you see in `LAG`? (`ErrorHandlingDeserializer`)
 
 ## Matching engine / core Java
 - [ ] Which data structures for an order book, and what's the complexity of insert, cancel and match?
