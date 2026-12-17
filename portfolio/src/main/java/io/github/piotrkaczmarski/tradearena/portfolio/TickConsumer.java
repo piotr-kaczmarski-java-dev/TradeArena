@@ -1,5 +1,6 @@
 package io.github.piotrkaczmarski.tradearena.portfolio;
 
+import io.github.piotrkaczmarski.tradearena.events.PriceTick;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,11 +17,11 @@ public class TickConsumer {
 
     @KafkaListener(topics = "${tradearena.kafka.topic.prices}")
     public void consumeTick(
-        ConsumerRecord<String, String> record,
+        ConsumerRecord<String, PriceTick> record,
         @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
         @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
         @Header(KafkaHeaders.OFFSET) long offset) {
-        LOGGER.info("Received tick for instrument: {} with price: {} at timestamp: {} from partition: {} on topic: {} at offset: {}",
-            record.key(), record.value(), record.timestamp(), partition, topic, offset);
+        LOGGER.info("Received tick for instrument: {} with price: {} at timestamp: {} from topic: {}, partition: {}, offset: {}",
+                record.value().instrument(), record.value().price(), record.value().timestamp(), topic, partition, offset);
     }
 }

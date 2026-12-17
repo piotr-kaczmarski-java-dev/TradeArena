@@ -1,13 +1,17 @@
 spring:
   application:
     name: portfolio
+
   kafka:
     bootstrap-servers: localhost:9094
     consumer:
       group-id: portfolio
       auto-offset-reset: latest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        spring.json.value.default.type: io.github.piotrkaczmarski.tradearena.events.PriceTick
+        spring.json.use.type.headers: false
 
 server:
   port: 8083
