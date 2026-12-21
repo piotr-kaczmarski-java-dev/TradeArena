@@ -15,7 +15,10 @@ public class TickConsumer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TickConsumer.class);
 
-    @KafkaListener(topics = "${tradearena.kafka.topic.prices}")
+    @KafkaListener(
+        topics = "${tradearena.kafka.topic.prices}",
+        id = "price-listener",
+        idIsGroup = false)
     public void consumeTick(
         ConsumerRecord<String, PriceTick> record,
         @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
