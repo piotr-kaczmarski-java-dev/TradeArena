@@ -71,14 +71,14 @@ public class TickPublisherIT {
 
         assertThat(EXPECTED_TICKS)
             .allSatisfy(tick -> {
-                assertThat(instrumentsToPartitions.get(tick)).as("partitions for instrument %s").hasSize(1);
+                assertThat(instrumentsToPartitions.get(tick)).as("partitions for instrument %s", tick).hasSize(1);
             });
 
         Set<Integer> usedPartitions = records.stream()
             .map(ConsumerRecord::partition)
             .collect(Collectors.toSet());
 
-        assertThat(usedPartitions).as("partitions for instrument %s").hasSizeGreaterThan(1);
+        assertThat(usedPartitions).as("used partitions %s", usedPartitions).hasSizeGreaterThan(1);
     }
 
     // helpers:
