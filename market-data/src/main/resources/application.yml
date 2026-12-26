@@ -9,6 +9,13 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
       properties:
         spring.json.add.type.headers: false
+        acks: -1 # Acknowledgements: -1 means ALL in-sync replicas of the partition have to acknowledge
+        enable.idempotence: true # prevents duplicates in broker if a message was retried.
+        delivery.timeout.ms: 120000 # The timeout for sending the message to the broker
+        max.block.ms: 60000 # The timeout for blocking the thread calling send, e.g. for getting the broker metadata
+        linger.ms: 5 # The time to wait for a next message to add to the current batch, if the current batch can be sent.
+        batch.size: 16384 # The bytes of data in one batch, ceiling.
+        buffer.memory: 33554432 # The max buffer memory.
 
 server:
   port: 8081
