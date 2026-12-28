@@ -1,6 +1,13 @@
 spring:
   application:
     name: trading
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
+
 
 server:
   port: 8082
