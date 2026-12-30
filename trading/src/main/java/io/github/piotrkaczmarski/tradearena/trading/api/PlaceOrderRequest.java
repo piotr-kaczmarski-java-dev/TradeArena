@@ -1,5 +1,6 @@
 package io.github.piotrkaczmarski.tradearena.trading.api;
 
+import io.github.piotrkaczmarski.tradearena.trading.engine.Side;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
