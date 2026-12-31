@@ -3,9 +3,10 @@ package io.github.piotrkaczmarski.tradearena.trading.engine;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import java.util.Optional;
 
 class OrderBookTest {
 
@@ -119,5 +120,315 @@ class OrderBookTest {
         Optional<Ask> bestAsk = orderBook.findBestAsk();
 
         assertThat(bestAsk).contains(expectedBestAsk);
+    }
+
+    @Test
+    void returnsTradeWhenAskMatchesIncomingBid() {
+        OrderBook orderBook = new OrderBook();
+
+        Ask ask = new Ask(
+            "player-id-1",
+            new BigDecimal("100.00"),
+            10
+        );
+        List<Trade> askTrades = orderBook.addAsk(ask);
+
+        Bid bid = new Bid(
+            "player-id-2",
+            new BigDecimal("102.00"),
+            4
+        );
+
+        List<Trade> bidTrades = orderBook.addBid(bid);
+
+        Trade expectedTrade = new Trade(
+            ask.player(),
+            bid.player(),
+            ask.price(),
+            bid.quantity()
+        );
+
+        assertThat(askTrades).isEmpty();
+        assertThat(bidTrades).contains(expectedTrade);
+
+        Ask expectedBest = new Ask(
+            "player-id-1",
+            new BigDecimal("100.00"),
+            6
+        );
+        Optional<Ask> bestAsk = orderBook.findBestAsk();
+        assertThat(bestAsk).contains(expectedBest);
+
+        Optional<Bid> bestBid = orderBook.findBestBid();
+        assertThat(bestBid).isEmpty();
+    }
+
+    @Test
+    void returnsNoTradeWhenAskTooHighForANewBid() {
+        OrderBook orderBook = new OrderBook();
+
+        Ask ask = new Ask(
+            "player-id-1",
+            new BigDecimal("100.01"),
+            10
+        );
+        List<Trade> askTrades = orderBook.addAsk(ask);
+
+        Bid bid = new Bid(
+            "player-id-2",
+            new BigDecimal("100.00"),
+            4
+        );
+        List<Trade> bidTrades = orderBook.addBid(bid);
+
+        assertThat(askTrades).isEmpty();
+        assertThat(bidTrades).isEmpty();
+
+        Optional<Ask> bestAsk = orderBook.findBestAsk();
+        assertThat(bestAsk).contains(ask);
+
+        Optional<Bid> bestBid = orderBook.findBestBid();
+        assertThat(bestBid).contains(bid);
+    }
+
+
+    @Test
+    void asksKeepTheInsertionOrderWhenPartialAsksAreCreated() {
+        OrderBook orderBook = new OrderBook();
+
+        Ask annasAsk = new Ask(
+            "player-id-anna",
+            new BigDecimal("100.00"),
+            10
+        );
+        List<Trade> askTrades = orderBook.addAsk(annasAsk);
+        assertThat(askTrades).isEmpty();
+
+        Ask carlsAsk = new Ask(
+            "player-id-carl",
+            new BigDecimal("100.00"),
+            5
+        );
+        askTrades = orderBook.addAsk(carlsAsk);
+        assertThat(askTrades).isEmpty();
+
+        Bid bobsBid = new Bid(
+            "player-id-bob",
+            new BigDecimal("100.00"),
+            4
+        );
+        List<Trade> bobsTrades = orderBook.addBid(bobsBid);
+        Trade expectedBobsTrade = new Trade(
+            annasAsk.player(),
+            bobsBid.player(),
+            annasAsk.price(),
+            bobsBid.quantity()
+        );
+        assertThat(bobsTrades)
+            .containsExactly(expectedBobsTrade);
+
+        Bid davesBid = new Bid(
+            "player-id-dave",
+            new BigDecimal("100.00"),
+            3
+        );
+        List<Trade> davesTrades = orderBook.addBid(davesBid);
+        Trade expectedDavesTrade = new Trade(
+            annasAsk.player(),
+            davesBid.player(),
+            annasAsk.price(),
+            davesBid.quantity()
+        );
+        assertThat(davesTrades)
+            .containsExactly(expectedDavesTrade);
+
+        Optional<Ask> bestAsk = orderBook.findBestAsk();
+
+        assertThat(bestAsk)
+            .get()
+            .extracting(Ask::player, Ask::quantity)
+            .containsExactly(annasAsk.player(), 3);
+    }
+
+    @Test
+    void askRemovedWhenExactlySatisfiedByIncomingBid() {
+        OrderBook orderBook = new OrderBook();
+
+        Ask annasAsk = new Ask(
+            "player-id-anna",
+            new BigDecimal("100.00"),
+            10
+        );
+        List<Trade> askTrades = orderBook.addAsk(annasAsk);
+        assertThat(askTrades).isEmpty();
+
+        Bid bobsBid = new Bid(
+            "player-id-bob",
+            new BigDecimal("100.00"),
+            10
+        );
+        List<Trade> bobsTrades = orderBook.addBid(bobsBid);
+        Trade expectedBobsTrade = new Trade(
+            annasAsk.player(),
+            bobsBid.player(),
+            annasAsk.price(),
+            bobsBid.quantity()
+        );
+        assertThat(bobsTrades)
+            .containsExactly(expectedBobsTrade);
+
+        Optional<Ask> bestAsk = orderBook.findBestAsk();
+        assertThat(bestAsk).isEmpty();
+
+        Optional<Bid> bestBid = orderBook.findBestBid();
+        assertThat(bestBid).isEmpty();
+    }
+
+    @Test
+    void bestAskPriceChangesWhenAllTheAsksForThePriceAreFilled() {
+        OrderBook orderBook = new OrderBook();
+
+        Ask annasAsk = new Ask(
+            "player-id-anna",
+            new BigDecimal("100.00"),
+            10
+        );
+        List<Trade> askTrades = orderBook.addAsk(annasAsk);
+        assertThat(askTrades).isEmpty();
+
+        Ask carlsAsk = new Ask(
+            "player-id-carl",
+            new BigDecimal("101.00"),
+            5
+        );
+        askTrades = orderBook.addAsk(carlsAsk);
+        assertThat(askTrades).isEmpty();
+
+        Bid bobsBid = new Bid(
+            "player-id-bob",
+            new BigDecimal("100.00"),
+            10
+        );
+        List<Trade> bobsTrades = orderBook.addBid(bobsBid);
+        Trade expectedBobsTrade = new Trade(
+            annasAsk.player(),
+            bobsBid.player(),
+            annasAsk.price(),
+            bobsBid.quantity()
+        );
+        assertThat(bobsTrades)
+            .containsExactly(expectedBobsTrade);
+
+        Optional<Ask> bestAsk = orderBook.findBestAsk();
+        assertThat(bestAsk).contains(carlsAsk);
+
+        Bid davesBid = new Bid(
+            "player-id-dave",
+            new BigDecimal("101.00"),
+            5
+        );
+        List<Trade> davesTrades = orderBook.addBid(davesBid);
+        Trade expectedDavesTrade = new Trade(
+            carlsAsk.player(),
+            davesBid.player(),
+            carlsAsk.price(),
+            davesBid.quantity()
+        );
+        assertThat(davesTrades)
+            .containsExactly(expectedDavesTrade);
+
+        bestAsk = orderBook.findBestAsk();
+        assertThat(bestAsk).isEmpty();
+        Optional<Bid> bestBid = orderBook.findBestBid();
+        assertThat(bestBid).isEmpty();
+    }
+
+    @Test
+    void tradesTheQuantityThatWasSetOnTheIncomingMatchedBid() {
+        //Bob's bid of 10 against Anna's 4 and Carl's 6
+        OrderBook orderBook = new OrderBook();
+
+        Ask annasAsk = new Ask(
+            "player-id-anna",
+            new BigDecimal("100.00"),
+            4
+        );
+        List<Trade> askTrades = orderBook.addAsk(annasAsk);
+        assertThat(askTrades).isEmpty();
+
+        Ask carlsAsk = new Ask(
+            "player-id-carl",
+            new BigDecimal("101.00"),
+            6
+        );
+        askTrades = orderBook.addAsk(carlsAsk);
+        assertThat(askTrades).isEmpty();
+
+        Bid bobsBid = new Bid(
+            "player-id-bob",
+            new BigDecimal("102.00"),
+            10
+        );
+        List<Trade> bobsTrades = orderBook.addBid(bobsBid);
+        List<Trade> expectedBobsTrades = List.of(
+            new Trade(
+                annasAsk.player(),
+                bobsBid.player(),
+                annasAsk.price(),
+                annasAsk.quantity()
+            ),
+            new Trade(
+                carlsAsk.player(),
+                bobsBid.player(),
+                carlsAsk.price(),
+                carlsAsk.quantity()
+            )
+        );
+        assertThat(bobsTrades)
+            .containsExactlyElementsOf(expectedBobsTrades);
+
+        Optional<Ask> bestAsk = orderBook.findBestAsk();
+        assertThat(bestAsk).isEmpty();
+        Optional<Bid> bestBid = orderBook.findBestBid();
+        assertThat(bestBid).isEmpty();
+    }
+
+    @Test
+    void savesUnfulfilledPortionOfABidAsANewBid() {
+        OrderBook orderBook = new OrderBook();
+
+        Ask annasAsk = new Ask(
+            "player-id-anna",
+            new BigDecimal("100.00"),
+            4
+        );
+        List<Trade> askTrades = orderBook.addAsk(annasAsk);
+        assertThat(askTrades).isEmpty();
+
+        Bid bobsBid = new Bid(
+            "player-id-bob",
+            new BigDecimal("102.00"),
+            10
+        );
+        List<Trade> bobsTrades = orderBook.addBid(bobsBid);
+        Trade expectedBobsTrade = new Trade(
+            annasAsk.player(),
+            bobsBid.player(),
+            annasAsk.price(),
+            annasAsk.quantity()
+        );
+        assertThat(bobsTrades)
+            .containsExactly(expectedBobsTrade);
+
+        Optional<Ask> bestAsk = orderBook.findBestAsk();
+        assertThat(bestAsk).isEmpty();
+
+        Bid expectedBestBid = new Bid(
+            bobsBid.player(),
+            bobsBid.price(),
+            6
+        );
+        Optional<Bid> bestBid = orderBook.findBestBid();
+        assertThat(bestBid).contains(expectedBestBid);
     }
 }
