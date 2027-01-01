@@ -3,7 +3,6 @@ package io.github.piotrkaczmarski.tradearena.trading.engine;
 import java.math.BigDecimal;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
@@ -76,10 +75,58 @@ public class OrderBook {
     }
 
     public List<Trade> addAsk(Ask ask) {
-        asks.computeIfAbsent(ask.price(), (_ -> new ArrayDeque<>()))
-            .add(ask);
+        Optional<Bid> bestBid = findBestBid();
 
-        return Collections.emptyList(); // Testing
+        List<Trade> trades = new ArrayList<>();
+        Ask currentAsk = ask;
+
+        while (bestBid.isPresent()) {
+            Bid bid = bestBid.get();
+
+            // Ask too high for the bid
+            if (currentAsk.price().compareTo(bid.price()) > 0) {
+                break;
+            }
+
+            bids.firstEntry().getValue().remove(bid);
+            if (bids.firstEntry().getValue().isEmpty()) {
+                bids.remove(bid.price());
+            }
+
+            if (bid.quantity() >= currentAsk.quantity()) {
+                // current ask fully satisfied
+                int quantity = currentAsk.quantity();
+                trades.add(new Trade(currentAsk.player(), bid.player(), bid.price(), quantity));
+
+                int leftoverBidQuantity = bid.quantity() - currentAsk.quantity();
+                if (leftoverBidQuantity > 0) {
+                    Bid shrunkBid = new Bid(bid.player(), bid.price(), leftoverBidQuantity);
+
+                    bids.computeIfAbsent(shrunkBid.price(), _ -> new ArrayDeque<>());
+                    bids.get(shrunkBid.price()).addFirst(shrunkBid);
+                }
+
+                currentAsk = null;
+                break;
+            } else {
+                // partial trade for the ask, trade happens with the bids quantity and price, because the whole ask was filled
+                int tradeQuantity = bid.quantity();
+                trades.add(new Trade(currentAsk.player(), bid.player(), bid.price(), tradeQuantity));
+
+                // Leftover ask
+                int leftoverQuantity = currentAsk.quantity() - bid.quantity();
+                currentAsk = new Ask(
+                    currentAsk.player(), currentAsk.price(), leftoverQuantity
+                );
+                bestBid = findBestBid();
+            }
+        }
+
+        if (currentAsk != null) {
+            asks.computeIfAbsent(currentAsk.price(), (_ -> new ArrayDeque<>())).add(currentAsk);
+        }
+
+        return trades;
     }
 
     public Optional<Ask> findBestAsk() {
