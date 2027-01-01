@@ -26,7 +26,7 @@ Thumbs.db
 *.tfplan
 kubeconfig*
 
-# UI (Phase 4)
+# UI
 ui/node_modules/
 ui/dist/
 ui/.angular/
