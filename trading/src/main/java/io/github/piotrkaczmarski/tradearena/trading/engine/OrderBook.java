@@ -109,7 +109,7 @@ public class OrderBook {
                 currentAsk = null;
                 break;
             } else {
-                // partial trade for the ask, trade happens with the bids quantity and price, because the whole ask was filled
+                // partial trade for the ask, trade happens with the bids quantity and price, because the whole bid was filled
                 int tradeQuantity = bid.quantity();
                 trades.add(new Trade(currentAsk.player(), bid.player(), bid.price(), tradeQuantity));
 
